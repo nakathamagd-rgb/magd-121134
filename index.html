@@ -13,7 +13,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>حارس الفضاء</title>
+<title>Space Guard</title>
 <meta name="description" content="لعبة فضائية عربية: 3100 مرحلة، 100 طائرة، متجر تطويرات، لعب فردي وثنائي وعلى جهازين. بلا إعلانات ولا جمع بيانات.">
 <meta name="author" content="مجد اياد نقشة">
 <meta name="theme-color" content="#0B0E1A">
@@ -61,11 +61,18 @@
     display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
   .hud .col{display:flex;flex-direction:column;gap:4px}
   .hud .lbl{font-size:12px;font-weight:600;color:var(--dim);text-shadow:0 1px 3px rgba(0,0,0,.65)}
-  .hud .num,#levelLbl{text-shadow:0 2px 6px rgba(0,0,0,.55)}
-  .hud .num{font-size:clamp(22px,4.5vw,32px);font-weight:800;line-height:1.05}
+  .hud .num,#levelLbl{text-shadow:0 0 10px rgba(0,0,0,.95),0 2px 5px rgba(0,0,0,.95),0 0 20px currentColor;
+    -webkit-text-stroke:1px rgba(0,0,0,.5)}
+  .hud .num{font-size:clamp(24px,5vw,38px);font-weight:800;line-height:1.05}
   #combo{color:var(--gold);font-weight:600;font-size:14px;min-height:20px}
-  #levelLbl{color:var(--accent);font-weight:800;font-size:clamp(22px,4.5vw,32px);line-height:1.05}
+  #levelLbl{color:var(--accent);font-weight:800;font-size:clamp(24px,5vw,38px);line-height:1.05}
   #lives{display:flex;gap:7px;font-size:17px;justify-content:flex-end}
+  .toast{position:fixed;top:16%;left:50%;transform:translateX(-50%) scale(.75);opacity:0;
+    background:linear-gradient(135deg,#1a2240,#3a1a4a);border:2px solid var(--gold);
+    border-radius:14px;padding:12px 24px;font-weight:800;font-size:clamp(15px,3vw,19px);color:#FFE9A8;
+    box-shadow:0 8px 30px rgba(0,0,0,.65),0 0 26px color-mix(in srgb,var(--gold) 40%,transparent);
+    pointer-events:none;transition:all .4s cubic-bezier(.34,1.56,.64,1);z-index:60;text-align:center;max-width:88vw}
+  .toast.show{opacity:1;transform:translateX(-50%) scale(1)}
   .shield{color:var(--accent);text-shadow:0 0 9px color-mix(in srgb,var(--accent) 60%,transparent)}
   .empty{color:#39415E}
   #hiscore{font-size:16px;color:var(--dim);font-weight:600}
@@ -301,7 +308,7 @@
   .hidden{display:none!important}
   @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
-<meta name="ai-disclosure" content="ai-autonomous" ai-model="GLM-5.3-Flash" ai-provider="Thaura"><meta name="generator" content="Thaura (GLM-5.3-Flash)"></head>
+<meta name="author" content="Majd Iyad Naqsha"><meta name="description" content="Space Guard — arcade space shooter"><meta name="ai-disclosure" content="ai-assisted" ai-model="GLM-5.3-Flash" ai-provider="Thaura"><meta name="generator" content="Thaura (GLM-5.3-Flash)"></head>
 <body>
 <div id="wrap">
   <canvas id="cv"></canvas>
@@ -350,28 +357,30 @@
     </div>
   </div>
 
-  <button class="iconbtn" id="muteBtn" title="الصوت">🔊</button>
-  <button class="iconbtn hidden" id="pauseBtn" title="إيقاف">⏸</button>
-  <button class="iconbtn" id="fsBtn" title="ملء الشاشة">⛶</button>
-  <button class="frzbtn hidden" id="frzBtn1" title="تجميد اللاعب الثاني">❄ جمّد الخصم ٣ ثوانٍ — 🪙 50</button>
-  <button class="frzbtn hidden" id="frzBtn2" title="تجميد اللاعب الأول">❄ جمّد الخصم ٣ ثوانٍ — 🪙 50</button>
+  <button class="iconbtn" id="muteBtn" data-i18n-title="muteT" title="الصوت">🔊</button>
+  <button class="iconbtn hidden" id="pauseBtn" data-i18n-title="pauseT" title="إيقاف">⏸</button>
+  <button class="iconbtn" id="fsBtn" data-i18n-title="fsT" title="ملء الشاشة">⛶</button>
+  <button class="frzbtn hidden" id="frzBtn1" data-i18n-title="frzT2" data-i18n="frzBtn" title="تجميد اللاعب الثاني">❄ جمّد الخصم ٣ ثوانٍ — 🪙 50</button>
+  <button class="frzbtn hidden" id="frzBtn2" data-i18n-title="frzT1" data-i18n="frzBtn" title="تجميد اللاعب الأول">❄ جمّد الخصم ٣ ثوانٍ — 🪙 50</button>
   <div id="waveBanner"></div>
 
   <!-- القائمة الرئيسية -->
   <!-- شاشة الموافقة على سياسة الخصوصية — تظهر مرة واحدة عند أول تشغيل -->
+  <div class="toast" id="toast"></div>
   <div class="screen hidden" id="consentScr">
-    <h1 style="font-size:clamp(30px,6.5vw,48px)"><span>سياسة</span> <em>الخصوصية</em></h1>
+    <h1 style="font-size:clamp(30px,6.5vw,48px)"><span data-i18n="csT1">سياسة</span> <em data-i18n="csT2">الخصوصية</em></h1>
     <div class="privbox" style="max-width:36em">
-      <p style="padding:0 18px;line-height:2.3;font-size:clamp(14px,3.2vw,17px);margin:8px 0">بالضغط على زر «التالي» أدناه، فأنت توافق أننا:</p>
+      <p data-i18n="csLead" style="padding:0 18px;line-height:2.3;font-size:clamp(14px,3.2vw,17px);margin:8px 0">بالضغط على زر «التالي» أدناه، فأنت توافق أننا:</p>
       <p style="padding:0 18px;line-height:2.4;font-size:clamp(14px,3.2vw,17px);margin:8px 0;text-align:start">
-        ✅ لن نجمع بياناتك إطلاقًا<br>
-        ✅ لن نظهّر لك إعلانات أو أشياء مزعجة مثلها<br>
-        ✅ لن نحمّل لك أي فيروس أو نتلاعب بجهازك
+        <span data-i18n="cs1">✅ لن نجمع بياناتك إطلاقًا</span><br>
+        <span data-i18n="cs2">✅ لن نظهّر لك إعلانات أو أشياء مزعجة مثلها</span><br>
+        <span data-i18n="cs3">✅ لن نحمّل لك أي فيروس أو نتلاعب بجهازك</span>
       </p>
-      <p style="padding:0 18px;line-height:2.2;font-size:clamp(14px,3.2vw,17px);margin:8px 0">وأنت كمّل اللي باقي بشكل جيد 🚀</p>
+      <p data-i18n="csOut" style="padding:0 18px;line-height:2.2;font-size:clamp(14px,3.2vw,17px);margin:8px 0">وأنت كمّل اللي باقي بشكل جيد 🚀</p>
     </div>
-    <p class="sub">هذه النافذة تظهر مرة واحدة فقط عند أول تشغيل للعبة</p>
-    <button class="cta" id="consentBtn">التالي ►</button>
+    <p class="sub" data-i18n="csOnce">هذه النافذة تظهر مرة واحدة فقط عند أول تشغيل للعبة</p>
+    <button class="cta" id="consentBtn" data-i18n="csNext">التالي ►</button>
+    <button class="ghost" id="consentBack" data-i18n="back">رجوع</button>
   </div>
 
   <div class="screen" id="menu">
@@ -386,7 +395,7 @@
       <button class="ghost" id="levelsBtn" data-i18n="levels">🚀 المراحل</button>
       <button class="ghost" id="shopBtn" data-i18n="shop">🛒 المتجر</button>
       <button class="ghost" id="settingsBtn" data-i18n="set">⚙ الإعدادات</button>
-      <button class="ghost hidden" id="netBtn">🌐 لعب على جهازين</button>
+      <button class="ghost hidden" id="netBtn" data-i18n="netBtnT">🌐 لعب على جهازين</button>
     </div>
     <div class="keys" id="keysSolo">
       <span data-i18n-html="k1"><b>الأسهم</b> أو <b>WASD</b> حركة بكل الاتجاهات</span>
@@ -395,45 +404,45 @@
       <span data-i18n-html="k4">جوال: المس واسحب بكل الاتجاهات</span>
     </div>
     <div class="keys hidden" id="keysDuo">
-      <span style="color:#FFC24B"><b>اللاعب 1</b>: <b>WASD</b> حركة + <b>V</b> إطلاق</span>
-      <span style="color:#64E0FF"><b>اللاعب 2</b>: <b>الأسهم</b> حركة + <b>مسافة</b> إطلاق</span>
-      <span style="color:#C77DFF"><b>اللاعب 3</b>: <b>I J K L</b> حركة + <b>H</b> إطلاق</span>
+      <span style="color:#FFC24B" data-i18n-html="ctrl1"><b>اللاعب 1</b>: <b>WASD</b> حركة + <b>V</b> إطلاق</span>
+      <span style="color:#64E0FF" data-i18n-html="ctrl2"><b>اللاعب 2</b>: <b>الأسهم</b> حركة + <b>مسافة</b> إطلاق</span>
+      <span style="color:#C77DFF" data-i18n-html="ctrl3"><b>اللاعب 3</b>: <b>I J K L</b> حركة + <b>H</b> إطلاق</span>
     </div>
-    <p class="credit">👨‍💻 المطور: مجد اياد نقشة</p>
+    <p class="credit" data-i18n="devCredit">👨‍💻 المطور: مجد اياد نقشة</p>
   </div>
 
   <!-- لعب على جهازين -->
   <div class="screen hidden" id="netScr">
-    <h1 style="font-size:clamp(30px,6.5vw,48px)"><span>اللعب الجماعي</span> <em>حتى 3 لاعبين</em></h1>
+    <h1 style="font-size:clamp(30px,6.5vw,48px)"><span data-i18n="netT1">اللعب الجماعي</span> <em data-i18n="netT2">حتى 3 لاعبين</em></h1>
     <div class="divider"><i></i><b>◆ ◆ ◆</b><i></i></div>
-    <p class="sub">لعب حقيقي حتى ثلاثة لاعبين عبر الإنترنت — كل واحد على جهازه.<br>أنشئ غرفة وأرسل الرمز لصديقك، أو انضم برمز صديقك.<br>🟡 المضيف لاعب 1 &nbsp;•&nbsp; 🔵 الضيف لاعب 2 &nbsp;•&nbsp; 🟣 لاعب ثالث ينضم بالرمز نفسه</p>
-    <p class="sub" style="font-weight:800;color:#fff;font-size:17px">نوع اللعب الجماعي:</p>
+    <p class="sub" data-i18n-html="netDesc">لعب حقيقي حتى ثلاثة لاعبين عبر الإنترنت — كل واحد على جهازه.<br>أنشئ غرفة وأرسل الرمز لصديقك، أو انضم برمز صديقك.<br>🟡 المضيف لاعب 1 &nbsp;•&nbsp; 🔵 الضيف لاعب 2 &nbsp;•&nbsp; 🟣 لاعب ثالث ينضم بالرمز نفسه</p>
+    <p class="sub" data-i18n="netType" style="font-weight:800;color:#fff;font-size:17px">نوع اللعب الجماعي:</p>
     <div class="btnrow" style="justify-content:center;gap:10px;flex-wrap:wrap">
-      <button class="cta" id="mtCoop">🤝 تعاوني — قاتلوا الوحوش معاً</button>
-      <button class="cta alt" id="mtVs">⚔ ضد بعضهم — أطلق النار وتجمّد!</button>
+      <button class="cta" id="mtCoop" data-i18n="mtCoop">🤝 تعاوني — قاتلوا الوحوش معاً</button>
+      <button class="cta alt" id="mtVs" data-i18n="mtVs">⚔ ضد بعضهم — أطلق النار وتجمّد!</button>
     </div>
     <div style="height:10px"></div>
     <div class="btnrow" style="flex-direction:column;align-items:center;gap:12px">
-      <button class="cta" id="hostBtn">إنشاء غرفة (مضيف) 🟡</button>
+      <button class="cta" id="hostBtn" data-i18n="hostBtn">إنشاء غرفة (مضيف) 🟡</button>
       <div id="hostBox" class="hidden" style="text-align:center">
-        <p class="sub">رمز الغرفة:</p>
+        <p class="sub" data-i18n="roomCode">رمز الغرفة:</p>
         <p id="hostCode" style="font-size:38px;font-weight:800;letter-spacing:8px;color:#FFC24B"></p>
         <p class="sub" id="hostCount">اللاعبون في الغرفة: 1 من 3</p>
       </div>
     </div>
     <div class="setrow" style="justify-content:center;gap:10px">
-      <input id="joinCode" placeholder="أدخل الرمز" style="max-width:180px;text-align:center;font-weight:800;letter-spacing:4px;text-transform:uppercase;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:10px;color:#fff;padding:10px;font-family:inherit">
-      <button class="cta alt" id="joinBtn">انضم 🔵</button>
+      <input id="joinCode" data-i18n-ph="joinPh" placeholder="أدخل الرمز" style="max-width:180px;text-align:center;font-weight:800;letter-spacing:4px;text-transform:uppercase;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:10px;color:#fff;padding:10px;font-family:inherit">
+      <button class="cta alt" id="joinBtn" data-i18n="joinBtn">انضم 🔵</button>
     </div>
     <p class="sub" id="netStatus" style="min-height:1.5em"></p>
-    <button class="ghost" id="backMenu4">رجوع</button>
+    <button class="ghost" id="backMenu4" data-i18n="back">رجوع</button>
   </div>
 
   <!-- اختيار طريقة اللعب: على هذا الجهاز أم عبر الإنترنت -->
   <section class="screen hidden" id="modeScr">
-    <h1 style="font-size:clamp(26px,5.5vw,40px)" id="modeTitle">اختر الطريقة</h1>
+    <h1 style="font-size:clamp(26px,5.5vw,40px)" id="modeTitle" data-i18n="modeT">اختر الطريقة</h1>
     <div class="divider"><i></i><b>◆ ◆ ◆</b><i></i></div>
-    <p class="sub">محلياً: كل اللاعبين على هذا الجهاز نفسه — لمس الشاشة أو لوحة المفاتيح.<br>عبر الإنترنت: كل واحد على جهازه، عبر غرفة برمز.</p>
+    <p class="sub" data-i18n-html="modeDesc">محلياً: كل اللاعبين على هذا الجهاز نفسه — لمس الشاشة أو لوحة المفاتيح.<br>عبر الإنترنت: كل واحد على جهازه، عبر غرفة برمز.</p>
     <div id="modeOpts" style="margin-top:10px"></div>
   </section>
   <!-- خريطة المراحل -->
@@ -466,7 +475,8 @@
     <div class="setrow"><span class="t" data-i18n="lblMusic">الموسيقى</span><button class="tog on" id="togMusic"></button></div>
     <div class="setrow"><span class="t" data-i18n="lblShake">اهتزاز الشاشة</span><button class="tog on" id="togShake"></button></div>
     <div class="setrow"><span class="t" data-i18n="lblMobile">تحكم الهاتف: سحب / أسهم</span><button class="tog" id="togArrows"></button></div>
-    <div class="setrow creditRow"><span class="t">👨‍💻 المطور: مجد اياد نقشة</span></div>
+    <div class="setrow creditRow"><span class="t" data-i18n="devCredit">👨‍💻 المطور: مجد اياد نقشة</span></div>
+    <button class="ghost" id="privacyBtn" data-i18n="lblPrivacy">🔒 سياسة الخصوصية</button>
     <button class="ghost" id="backMenu2" data-i18n="back">رجوع</button>
   </div>
 
@@ -485,7 +495,7 @@
       <button class="tab" id="tabShips" data-i18n="tabShips">🚀 الطائرات</button>
     </div>
     <div class="setrow hidden" id="renameRow"><span class="t" data-i18n="lblRename">✏️ اسم الطائرة</span>
-      <input type="text" id="shipName" maxlength="18" autocomplete="off" placeholder="اسم طائرتك">
+      <input type="text" id="shipName" maxlength="18" autocomplete="off" data-i18n-ph="shipNamePh" placeholder="اسم طائرتك">
     </div>
     <div id="shopList"></div>
     <div class="shopNote" id="shopNote"></div>
@@ -573,21 +583,34 @@ function applyTheme(i){
 }
 
 let AC=null,master=null,muted=false;
-let musGain=null,sfxGain=null;
+let musGain=null,sfxGain=null,delayNode=null,delayGain=null;
 /* عند مغادرة الصفحة (تبديل التبويب، تصغير التطبيق، الإغلاق) يُعلَّق سياق الصوت بالكامل
    فتتوقف الموسيقى والمؤثرات فورًا، وعند العودة تستأنف تلقائيًا كما كانت */
 let pageHidden=false;
+function suspendAudio(){pageHidden=true;if(AC&&AC.state==="running")AC.suspend();}
+function resumeAudio(){pageHidden=false;if(AC&&AC.state==="suspended")AC.resume();applyVolumes();}
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden){pageHidden=true;if(AC&&AC.state==="running")AC.suspend();}
-  else{pageHidden=false;if(AC&&AC.state==="suspended")AC.resume();applyVolumes();}
+  if(document.hidden)suspendAudio();else resumeAudio();
 });
-addEventListener("pagehide",()=>{pageHidden=true;if(AC&&AC.state==="running")AC.suspend();});
+addEventListener("pagehide",suspendAudio);
+/* فقدان التركيز (نقر المراجع خارج إطار اللعبة) يوقف الصوت فورًا أيضًا */
+addEventListener("blur",suspendAudio);
+addEventListener("focus",resumeAudio);
 function audioInit(){
   if(AC){if(AC.state==="suspended")AC.resume();startMusic();applyVolumes();return;}
   AC=new (window.AudioContext||window.webkitAudioContext)();
-  master=AC.createGain();master.gain.value=.5;master.connect(AC.destination);
+  /* سلسلة صوت احترافية: ضاغط يحمي من التشبع + صدى خفيف للموسيقى */
+  master=AC.createGain();master.gain.value=.5;
+  const comp=AC.createDynamicsCompressor();
+  comp.threshold.value=-18;comp.knee.value=24;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.22;
+  master.connect(comp);comp.connect(AC.destination);
   sfxGain=AC.createGain();sfxGain.connect(master);
   musGain=AC.createGain();musGain.connect(master);
+  delayNode=AC.createDelay(1);delayNode.delayTime.value=SPBv||.2;
+  delayGain=AC.createGain();delayGain.gain.value=.22;
+  const dFilt=AC.createBiquadFilter();dFilt.type="lowpass";dFilt.frequency.value=2400;
+  musGain.connect(delayNode);delayNode.connect(dFilt);dFilt.connect(delayGain);delayGain.connect(delayNode);
+  delayGain.connect(master);
   applyVolumes();
   startMusic();
 }
@@ -596,20 +619,25 @@ function applyVolumes(){
   if(sfxGain)sfxGain.gain.value=settings.sound&&!muted&&!pageHidden?settings.volShot/100:0;
   if(musGain)musGain.gain.value=settings.sound&&settings.music&&!muted&&!pageHidden?settings.volMusic/100*.9:0;
 }
-function tone(f0,f1,dur,type,vol,delay=0){
+function tone(f0,f1,dur,type,vol,delay=0,pan=0){
   if(!AC||muted||pageHidden)return;
   const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();
   o.type=type;o.frequency.setValueAtTime(f0,t);
   o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),t+dur);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(g);g.connect(sfxGain);o.start(t);o.stop(t+dur+.02);
+  o.connect(g);
+  if(AC.createStereoPanner&&pan){const p=AC.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(sfxGain);}
+  else g.connect(sfxGain);
+  o.start(t);o.stop(t+dur+.02);
 }
-function noiseS(dur,vol){
+function noiseS(dur,vol,fType="lowpass",fFreq=900,fEnd=0){
   if(!AC||muted||pageHidden)return;
   const n=AC.sampleRate*dur,buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);
   for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
   const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();
-  f.type="lowpass";f.frequency.value=900;g.gain.value=vol;
+  f.type=fType;f.frequency.setValueAtTime(fFreq,AC.currentTime);
+  if(fEnd)f.frequency.exponentialRampToValueAtTime(Math.max(fEnd,20),AC.currentTime+dur);
+  g.gain.value=vol;
   s.buffer=buf;s.connect(f);f.connect(g);g.connect(sfxGain);s.start();
 }
 /* ===== مؤثرات صوتية حماسية متعددة الطبقات — طابع صوتي مختلف لكل مرحلة ===== */
@@ -622,22 +650,25 @@ const SHOOT_PROFILES=[ /* [نوع الموجة، تردد البداية، تر�
 const SFX={
   shoot:()=>{
     const pr=SHOOT_PROFILES[(level-1)%SHOOT_PROFILES.length];
-    tone(pr[1],pr[2],.09,pr[0],.10);
-    tone(pr[1]*2,Math.max(pr[2]*2,1),.05,"sine",.05,.004);
-    noiseS(.03,.045);
+    const pan=(Math.random()-.5)*.25;
+    tone(pr[1]*(1+(Math.random()-.5)*.04),pr[2],.09,pr[0],.10,0,pan);
+    tone(pr[1]*2,Math.max(pr[2]*2,1),.05,"sine",.05,.004,pan);
+    noiseS(.03,.045,"highpass",1800);
   },
-  boom:()=>{noiseS(.34,.26);tone(170,42,.3,"sawtooth",.22);tone(64,28,.42,"sine",.28,.01);},
-  bigBoom:()=>{noiseS(.65,.4);noiseS(.4,.25);tone(110,26,.55,"sawtooth",.3);tone(52,20,.7,"sine",.32,.03);tone(880,120,.3,"square",.06);},
+  boom:()=>{noiseS(.34,.26,"lowpass",1400,120);tone(170,42,.3,"sawtooth",.22);tone(64,28,.42,"sine",.28,.01);},
+  bigBoom:()=>{noiseS(.65,.4,"lowpass",2200,60);noiseS(.4,.25,"bandpass",500,90);tone(110,26,.55,"sawtooth",.3);tone(52,20,.7,"sine",.32,.03);tone(880,120,.3,"square",.06);},
   hit:()=>{tone(340,190,.06,"square",.1);tone(1300,640,.045,"sine",.06,.005);},
   pick:()=>{tone(660,660,.07,"sine",.16);tone(880,880,.07,"sine",.16,.06);tone(1174,1174,.11,"sine",.16,.12);},
   power:()=>{tone(440,880,.13,"triangle",.18);tone(554,1108,.13,"triangle",.16,.08);tone(660,1320,.2,"triangle",.16,.16);tone(1760,1760,.1,"sine",.07,.24);},
+  rapid:()=>{tone(880,1760,.09,"square",.14);tone(1100,2200,.09,"square",.12,.07);tone(1320,2640,.14,"square",.1,.14);},
+  magnet:()=>{tone(220,880,.3,"sine",.16);tone(330,1320,.3,"sine",.12,.05);tone(1760,440,.25,"triangle",.1,.2);},
   win:()=>{tone(523,523,.11,"triangle",.2);tone(659,659,.11,"triangle",.2,.11);tone(784,784,.11,"triangle",.2,.22);tone(1046,1046,.3,"triangle",.22,.33);},
   lose:()=>{tone(392,392,.2,"sawtooth",.2);tone(311,311,.2,"sawtooth",.2,.2);tone(233,58,.75,"sawtooth",.26,.4);},
-  roar:()=>{tone(90,42,.8,"sawtooth",.33);tone(140,60,.7,"square",.14,.05);noiseS(.75,.3);}
+  roar:()=>{tone(90,42,.8,"sawtooth",.33);tone(140,60,.7,"square",.14,.05);noiseS(.75,.3,"lowpass",800,80);}
 };
 
 let hiScore=0, unlocked=1, cleared={};
-const settings={sound:true,shake:true,music:true,volShot:80,volMusic:45,lang:"ar",mobileCtl:"drag"};
+const settings={sound:true,shake:true,music:true,volShot:80,volMusic:45,lang:"en",mobileCtl:"drag"};
 /* ملف اقتصاد كل لاعب — لاعب 1 ويحتفظ بمفاتيح اللعبة القديمة، ولاعب 2 مفاتيح مستقلة */
 const prof=[{coins:0,shipSel:0,ownedShips:{0:true},ups:{},shipNames:{}},
   {coins:0,shipSel:0,ownedShips:{0:true},ups:{},shipNames:{}},
@@ -656,7 +687,7 @@ function upLv(k,pi){pi=pi==null?0:pi;return prof[pi].ups[k]||0;}
 function shipOf(pi){pi=pi==null?0:pi;return SHIPS[prof[pi].shipSel]||SHIPS[0];}
 function maxLives(pi){return 3+upLv("life",pi);}
 function coinMult(pi){return (1+.15*upLv("coin",pi))*1;}
-function fireGap(p){return Math.max(.05,(p.tripleT>0?.14:.19)*Math.pow(.96,upLv("rate",p.pi))/shipOf(p.pi).rate);}
+function fireGap(p){return Math.max(.05,((p.tripleT>0?.14:.19)*(p.rapidT>0?.55:1))*Math.pow(.96,upLv("rate",p.pi))/shipOf(p.pi).rate);}
 function bulletDmg(pi){return (1+upLv("dmg",pi)*.25)*shipOf(pi).dmg;}
 function store(k,v){v=typeof v==="string"?v:String(v);
   try{localStorage.setItem(k,v);}catch(e){}
@@ -696,13 +727,13 @@ async function sget(k){
   }catch(e){}
   muted=!settings.sound;
   ui.hi.textContent=hiScore;
-  applyLang(); applyTheme(themeIdx); buildThemeSwatches(); syncTogs(); lvlPage=pageOf(unlocked); buildGrid(); updateCoinsLbl(); applyVolumes(); updateResumeNote();
+  applyLang(); buildShips(); buildUps(); applyTheme(themeIdx); buildThemeSwatches(); syncTogs(); lvlPage=pageOf(unlocked); buildGrid(); updateCoinsLbl(); applyVolumes(); updateResumeNote();
 })();
 function saveSettings(){store("space-settings",JSON.stringify(settings));}
 
 /* ===== 100 لغة للواجهة ===== */
 const LANGS=[
-["ar","العربية"],["en","English"],["es","Español"],["fr","Français"],["de","Deutsch"],
+["en","English"],["ar","العربية"],["es","Español"],["fr","Français"],["de","Deutsch"],
 ["it","Italiano"],["pt","Português"],["ru","Русский"],["zh","中文"],["ja","日本語"],
 ["ko","한국어"],["hi","हिन्दी"],["bn","বাংলা"],["ur","اردو"],["fa","فارسی"],
 ["tr","Türkçe"],["id","Bahasa Indonesia"],["ms","Bahasa Melayu"],["th","ไทย"],["vi","Tiếng Việt"],
@@ -724,59 +755,224 @@ const LANGS=[
 ["rm","Rumantsch"],["fo","Føroyskt"],["mi","Te Reo Māori"],["sm","Gagana Samoa"],["to","Lea faka-Tonga"]
 ];
 const RTL_LANGS=new Set(["ar","fa","ur","ps","ckb","sd","he","ug","dv","ku"]);
-/* ترجمة كاملة للعربية والإنجليزية، وللغات الرئيسية تُترجم أهم النصوص، والباقي بالإنجليزية */
+/* English is the default language; Arabic second; all world languages included */
 const TR={
 ar:{t1:"حارس",t2:"الفضاء",menuDesc:"دافع عن المركبة… أطلق النار… وواجه وحشاً عملاقاً كل خمس مراحل.<br>كل مرحلة بتفتح اللي بعدها.",
 solo:"العب العادي 👤",duo:"العب ضد شخص آخر 👥",levels:"🚀 المراحل",shop:"🛒 المتجر",set:"⚙ الإعدادات",
 k1:"<b>الأسهم</b> أو <b>WASD</b> حركة بكل الاتجاهات",k2:"<b>مسافة</b> أو <b>V</b> إطلاق",k3:"<b>P</b> إيقاف",k4:"جوال: المس أي مكان في الشاشة لطائرتك، أو فعّل أزرار الأسهم من الإعدادات",
 lvT1:"اختر",lvT2:"المرحلة",back:"رجوع",stT1:"الـ",stT2:"إعدادات",shT1:"الـ",shT2:"متجر",paT1:"إيقاف",paT2:"مؤقت",
 lblLang:"اللغة",lblVolShot:"صوت الطلقات 🔫",lblVolMusic:"صوت النغمة 🎵",lblThemes:"ألوان اللعبة",lblSound:"الأصوات",lblMusic:"الموسيقى",lblShake:"اهتزاز الشاشة",
-lblMobile:"تحكم الهاتف: سحب / أسهم",lblRename:"✏️ اسم الطائرة",resetNote:"الطلقات عادت لخط واحد!",linesNote:"كل 10 مراحل تعود خطوط الطلقات إلى الصفر — اشترِها من جديد!",
+lblMobile:"تحكم الهاتف: سحب / أسهم",lblRename:"✏️ اسم الطائرة",lblPrivacy:"🔒 سياسة الخصوصية",popRapid:"إطلاق سريع!",popMagnet:"مغناطيس الذهب!",resetNote:"تطويراتك دائمة — لا تُصفَّر أبدًا!",linesNote:"ترقيات المتجر دائمة وتبقى معك",
 tabP1:"اللاعب 1",tabP2:"اللاعب 2",tabP3:"اللاعب 3",tabUps:"⚡ التطويرات",tabShips:"🚀 الطائرات",
 resume:"كمل",menu:"القائمة",menu2:"القائمة",doneT:"أحسنت!",next:"المرحلة التالية ►",levels2:"المراحل",levels3:"المراحل",again:"إعادة",
 overT:"انتهت اللعبة",retry:"إعادة المرحلة",lblScore:"النقاط",lblGold:"🪙 الذهب",lblLevel:"المرحلة",lblLives:"الدرع",lblBest:"الأفضل",
 levelWord:"المرحلة",bossWord:"الوحش قادم!",prog:"تقدمك",lvlLegend:"اكتمل = ✓ | وحش = ☠ | مقفولة = معتم",
 noteUps:"120 تطويرات: 12 فئة × 10 مستويات — اجمع الذهب 🪙 من اللعب",
 noteShips:"100 طائرة! كل طائرة بشكل ولون ومزايا مختلفة — وتظهر فور اختيارها",
-scoreWord:"النقاط",goldWord:"الذهب",balance:"الرصيد",newBest:"رقم قياسي جديد! 🏆",bestKeep:"أفضل رقم:",
-allDone:"أكملت كل الـ100 مرحلة! 🏆",popTriple:"طلقات",popShieldT:"درع!",popSlowT:"إبطاء!",buy:"اشترِ",chosen:"مختارة",maxed:"أقصى",p1:"اللاعب 1",p2:"اللاعب 2"},
+scoreWord:"النقاط",goldWord:"الذهب",balance:"الرصيد",newBest:"رقم قياسي جديد! 🏆",bestKeep:"أفضل نتيجة: ",
+allDone:"أكملت كل الـ100 مرحلة! 🏆",popTriple:"طلقات",popShieldT:"درع طاقة!",popSlowT:"إبطاء الزمن!",buy:"اشترِ",chosen:"مختارة",maxed:"أقصى",p1:"اللاعب 1",p2:"اللاعب 2",
+csT1:"سياسة",csT2:"الخصوصية",csLead:"بالضغط على زر «التالي» أدناه، فأنت توافق أننا:",
+cs1:"✅ لن نجمع بياناتك إطلاقًا",cs2:"✅ لن نظهّر لك إعلانات أو أشياء مزعجة مثلها",cs3:"✅ لن نحمّل لك أي فيروس أو نتلاعب بجهازك",
+csOut:"وأنت كمّل اللي باقي بشكل جيد 🚀",csOnce:"هذه النافذة تظهر مرة واحدة فقط عند أول تشغيل للعبة",csNext:"التالي ►",
+netT1:"اللعب الجماعي",netT2:"حتى 3 لاعبين",netDesc:"لعب حقيقي حتى ثلاثة لاعبين عبر الإنترنت — كل واحد على جهازه.<br>أنشئ غرفة وأرسل الرمز لصديقك، أو انضم برمز صديقك.<br>🟡 المضيف لاعب 1 &nbsp;•&nbsp; 🔵 الضيف لاعب 2 &nbsp;•&nbsp; 🟣 لاعب ثالث ينضم بالرمز نفسه",
+netType:"نوع اللعب الجماعي:",mtCoop:"🤝 تعاوني — قاتلوا الوحوش معاً",mtVs:"⚔ ضد بعضهم — أطلق النار وتجمّد!",
+hostBtn:"إنشاء غرفة (مضيف) 🟡",roomCode:"رمز الغرفة:",joinPh:"أدخل الرمز",joinBtn:"انضم 🔵",
+modeT:"اختر الطريقة",modeDesc:"محلياً: كل اللاعبين على هذا الجهاز نفسه — لمس الشاشة أو لوحة المفاتيح.<br>عبر الإنترنت: كل واحد على جهازه، عبر غرفة برمز.",
+modeSoloT:"العب العادي — اختر الطريقة",modeVsT:"العب ضد شخص آخر — اختر الطريقة",
+mSolo1t:"👤 وحدة على هذا الجهاز",mSolo1d:"المغامرة الكلاسيكية — 3100 مرحلة و100 طائرة",
+mSolo2t:"👥 محلي مع صديق — نفس الجهاز",mSolo2d:"تعاوني: لاعبان على نفس الشاشة",
+mSolo3t:"👨‍👩‍👦 ثلاثة لاعبين محلياً",mSolo3d:"تعاوني: ثلاثة لاعبين على نفس الجهاز",
+mVs1t:"⚔ محلي — نفس الجهاز",mVs1d:"لاعبان: علوي ضد سفلي + تجميد بالذهب",
+mVs2t:"⚔ ثلاثة لاعبين محلياً",mVs2d:"ثلاثي: ثلاث مناطق على الشاشة + تجميد",
+mNetT:"🌐 عبر الإنترنت — كل واحد على جهازه",mNetD:"حتى 3 لاعبين — تعاوني أو ضد بعضهم",
+frzBtn:"❄ جمّد الخصم 3 ثوانٍ — 🪙 50",pauseT:"إيقاف",muteT:"الصوت",fsT:"ملء الشاشة",
+tierWord:"اللفل",resumeFrom:"▸ ستكمل من المرحلة",shieldBlock:"الدرع تصدّه!",playerWon:"🏆 اللاعب {n} فاز!",
+lvlDone:"أكملت المرحلة",completedAll:"أكملت الكل! 🏆",allLevelsDone:"أكملت كل المراحل!",perPlayer:"لكل لاعب",goWord:"انطلق!",
+forLevel:"طول المرحلة!",ship0Desc:"المركبة الأساسية — مجانية",shipStats:"+{d}% قوة، +{r}% إطلاق، +{s}% حركة",
+upMaxed:"مكتمل ✓",select:"اختر",playerWord:"لاعب",
+noteShipsRename:"100 طائرة! كل طائرة بشكل ولون ومزايا مختلفة — أعد تسمية طائرتك المختارة من الحقل بالأعلى ✏️",
+lvlBackTitle:"العودة إلى صفحة مرحلتك الحالية",
+netYouLeft:"خرجت من اللعب الجماعي",netPeerLeft:"خرج اللاعب الآخر — عدت للقائمة",netDisconnected:"انقطع الاتصال باللاعب الآخر",
+frozenMsg:"❄ مجمّد {n} ثوانٍ!",needCoinsMsg:"تحتاج 🪙 {n} لتجميد الخصم!",goldNotEnough:"ذهبك لا يكفي للتجميد!",
+playersInRoom:"اللاعبون في الغرفة: {n} من 3",comboMsg:"سلسلة ×{n} (مضاعف {m})",bossLeft:"☠ بقي {n} وحش!",
+roomReady:"الغرفة جاهزة ✅ — أرسل الرمز لأصدقائك (حتى لاعبين ينضمان بنفس الرمز)",noRoom:"لا توجد غرفة بهذا الرمز",netErr:"خطأ: ",
+preparingRoom:"جارٍ تجهيز الغرفة…",sendCodeWait:"أرسل الرمز لصديقك وانتظر انضمامه…",connecting:"جارٍ الاتصال…",cantConnect:"تعذر الاتصال — تحقق من الرمز",
+matchVs:"⚔ الوضع: ضد بعضهم — أطلق النار على خصمك وجمّده!",matchCoop:"🤝 الوضع: تعاوني — قاتلوا الوحوش معاً!",
+youBlue:"أنت اللاعب الأزرق 🔵",youPurple:"أنت اللاعب البنفسجي 🟣",pBlue:"اللاعب الأزرق",pPurple:"اللاعب البنفسجي",joinBanner:"انضم {p} إلى الغرفة!",
+devCredit:"👨‍💻 المطور: مجد اياد نقشة",shipNamePh:"اسم طائرتك",powT:"ثلاثي",powS:"درع",powW:"إبطاء",
+upDmgN:"قوة التدمير",upDmgD:"+25% ضرر للرصاصة بكل مستوى",upRateN:"سرعة الإطلاق",upRateD:"إطلاق أسرع بـ 4% بكل مستوى",
+upLinesN:"خطوط الطلقات",upLinesD:"+خطّان إضافيان من الطلقات بكل مستوى — تُصفَّر الخطوط تلقائيًا كل 10 مراحل",
+upSpdN:"سرعة الحركة",upSpdD:"مركبة أسرع بكل مستوى",upLifeN:"دروع إضافية",upLifeD:"+1 درع (قلب) بكل مستوى",
+upCoinN:"جاذب الذهب",upCoinD:"+15% ذهب من كل التقاط بكل مستوى",upShieldN:"مناعة الاصطدام",upShieldD:"+0.3 ثانية حماية بعد الإصابة",
+upSlowN:"إبطاء الزمن",upSlowD:"+1 ثانية على مفعول الإبطاء",upDropN:"حظ التطويرات",upDropD:"فرصة أكبر لسقوط التطويرات",
+upBspdN:"سرعة الرصاص",upBspdD:"رصاص أسرع بكل مستوى",upGoldN:"كنوز السماء",upGoldD:"+15 ذهب إضافي بنهاية كل مرحلة",
+upSyncN:"فريمات المزامنة",upSyncD:"مزامنة أسرع في اللعب على جهازين — فريمات إرسال أكثر كل مستوى",
+shipB0:"المسافر",shipB1:"الصقر",shipB2:"البرق",shipB3:"الظل",shipB4:"التنين",shipB5:"الشبح",shipB6:"الملك",shipB7:"نجم الفضاء",
+shipB8:"الفولاذ",shipB9:"القمر",shipB10:"الشمس",shipB11:"النار",shipB12:"الجليد",shipB13:"الريح",shipB14:"الرعد",shipB15:"الشهاب",
+shipB16:"العاصفة",shipB17:"السهم",shipB18:"النسر",shipB19:"الفينيق",
+shipR1:"المضيء",shipR2:"العظيم",shipR3:"الأسطوري",shipR4:"الخارق",boss0:"الوحش القرمزي",boss1:"أم الأخطار",boss2:"سيد الظلام",boss3:"آخر الوحوش",boss4:"خفاش الظلال",boss5:"الأفعى الفضية",boss6:"الحشرة المدرّعة",boss7:"عرّافة النجوم",boss8:"العملاق البركاني",boss9:"سيدة الصقيع",boss10:"أخطبوط الفضاء",boss11:"طائر المروحة",boss12:"رأس المطرقة",boss13:"شبح السديم",boss14:"ملك المكعبات",boss15:"مقص الجحيم",boss16:"محرك النيران",boss17:"حامل الدروع",boss18:"قنّاص الأفق",boss19:"الشكل النهائي",bossesMulti:"☠ {n} وحوش قادمون — كل وحش مختلف!",miniBoss:"☠ حارس المرحلة ظهر!",netOneLeft:"خرج أحد اللاعبين من الغرفة",netBtnT:"🌐 لعب على جهازين",ctrl1:"<b>اللاعب 1</b>: <b>WASD</b> حركة + <b>V</b> إطلاق",ctrl2:"<b>اللاعب 2</b>: <b>الأسهم</b> حركة + <b>مسافة</b> إطلاق",ctrl3:"<b>اللاعب 3</b>: <b>I J K L</b> حركة + <b>H</b> إطلاق",frzT1:"تجميد اللاعب الأول",frzT2:"تجميد اللاعب الثاني",th0:"ليل الصحراء",th1:"سديم بنفسجي",th2:"غابة نيون",th3:"شفق قطبي"},
 en:{t1:"Space",t2:"Guard",menuDesc:"Defend the ship… fire away… and face a giant monster every five levels.<br>Each level unlocks the next.",
 solo:"Play Normal 👤",duo:"Play vs Another Player 👥",levels:"🚀 Levels",shop:"🛒 Shop",set:"⚙ Settings",
 k1:"<b>Arrows</b> or <b>WASD</b> move in all directions",k2:"<b>Space</b> or <b>V</b> to shoot",k3:"<b>P</b> pause",k4:"Mobile: touch anywhere on the screen to steer your ship, or enable arrow buttons in settings",
 lvT1:"Choose",lvT2:"Level",back:"Back",stT1:"",stT2:"Settings",shT1:"",shT2:"Shop",paT1:"Paused",paT2:"",
 lblLang:"Language",lblVolShot:"Shot volume 🔫",lblVolMusic:"Melody volume 🎵",lblThemes:"Color themes",lblSound:"Sound effects",lblMusic:"Music",lblShake:"Screen shake",
-lblMobile:"Mobile control: drag / arrows",lblRename:"✏️ Ship name",resetNote:"Bullets reset to one line!",linesNote:"Shot-lines upgrade expired — back to one line, buy it again!",
+lblMobile:"Mobile control: drag / arrows",lblRename:"✏️ Ship name",lblPrivacy:"🔒 Privacy Policy",popRapid:"Rapid fire!",popMagnet:"Gold magnet!",resetNote:"Your upgrades are permanent — they never reset!",linesNote:"Shop upgrades are permanent and stay with you",
 tabP1:"Player 1",tabP2:"Player 2",tabP3:"Player 3",tabUps:"⚡ Upgrades",tabShips:"🚀 Ships",
 resume:"Resume",menu:"Menu",menu2:"Menu",doneT:"Well done!",next:"Next level ►",levels2:"Levels",levels3:"Levels",again:"Retry",
 overT:"Game Over",retry:"Retry level",lblScore:"Score",lblGold:"🪙 Gold",lblLevel:"Level",lblLives:"Shields",lblBest:"Best",
 levelWord:"Level",bossWord:"BOSS INCOMING!",prog:"Your progress",lvlLegend:"done = ✓ | boss = ☠ | locked = dim",
 noteUps:"120 upgrades: 12 categories × 10 levels — collect gold 🪙 while playing",
 noteShips:"100 ships! Each with its own shape, color and stats — shown instantly when chosen",
-scoreWord:"Score",goldWord:"Gold",balance:"Balance",newBest:"New record! 🏆",bestKeep:"Best:",
-allDone:"All 100 levels complete! 🏆",popTriple:"shots",popShieldT:"shield!",popSlowT:"slow-mo!",buy:"Buy",chosen:"Selected",maxed:"Max",p1:"Player 1",p2:"Player 2"},
-es:{t1:"Guardián",t2:"del Espacio",solo:"1 jugador 👤",duo:"2 jugadores 👥",levels:"🚀 Niveles",shop:"🛒 Tienda",set:"⚙ Ajustes",back:"Volver",lblLang:"Idioma",tabP1:"Jugador 1",tabP2:"Jugador 2",resume:"Seguir",menu:"Menú",menu2:"Menú",next:"Siguiente ►",doneT:"¡Bien hecho!",overT:"Fin del juego"},
-fr:{t1:"Gardien",t2:"de l'Espace",solo:"1 joueur 👤",duo:"2 joueurs 👥",levels:"🚀 Niveaux",shop:"🛒 Boutique",set:"⚙ Réglages",back:"Retour",lblLang:"Langue",tabP1:"Joueur 1",tabP2:"Joueur 2",resume:"Continuer",menu:"Menu",menu2:"Menu",next:"Suivant ►",doneT:"Bravo !",overT:"Fin de la partie"},
-de:{t1:"Wächter",t2:"des Weltalls",solo:"1 Spieler 👤",duo:"2 Spieler 👥",levels:"🚀 Level",shop:"🛒 Laden",set:"⚙ Einstellungen",back:"Zurück",lblLang:"Sprache",tabP1:"Spieler 1",tabP2:"Spieler 2",resume:"Weiter",menu:"Menü",menu2:"Menü",next:"Nächstes Level ►",doneT:"Gut gemacht!",overT:"Spiel vorbei"},
-it:{t1:"Guardiano",t2:"dello Spazio",solo:"1 giocatore 👤",duo:"2 giocatori 👥",levels:"🚀 Livelli",shop:"🛒 Negozio",set:"⚙ Impostazioni",back:"Indietro",lblLang:"Lingua",tabP1:"Giocatore 1",tabP2:"Giocatore 2",resume:"Continua",menu:"Menu",menu2:"Menu",next:"Avanti ►",doneT:"Bravo!",overT:"Fine del gioco"},
-pt:{t1:"Guardião",t2:"do Espaço",solo:"1 jogador 👤",duo:"2 jogadores 👥",levels:"🚀 Níveis",shop:"🛒 Loja",set:"⚙ Ajustes",back:"Voltar",lblLang:"Idioma",tabP1:"Jogador 1",tabP2:"Jogador 2",resume:"Continuar",menu:"Menu",menu2:"Menu",next:"Próximo ►",doneT:"Muito bem!",overT:"Fim de jogo"},
-ru:{t1:"Страж",t2:"Космоса",solo:"1 игрок 👤",duo:"2 игрока 👥",levels:"🚀 Уровни",shop:"🛒 Магазин",set:"⚙ Настройки",back:"Назад",lblLang:"Язык",tabP1:"Игрок 1",tabP2:"Игрок 2",resume:"Продолжить",menu:"Меню",menu2:"Меню",next:"Далее ►",doneT:"Отлично!",overT:"Игра окончена"},
-zh:{t1:"守护者",t2:"星空",solo:"单人游戏 👤",duo:"双人游戏 👥",levels:"🚀 关卡",shop:"🛒 商店",set:"⚙ 设置",back:"返回",lblLang:"语言",tabP1:"玩家1",tabP2:"玩家2",resume:"继续",menu:"菜单",menu2:"菜单",next:"下一关 ►",doneT:"干得好！",overT:"游戏结束"},
-ja:{t1:"ガーディアン",t2:"宇宙",solo:"1人で遊ぶ 👤",duo:"2人で遊ぶ 👥",levels:"🚀 ステージ",shop:"🛒 ショップ",set:"⚙ 設定",back:"戻る",lblLang:"言語",tabP1:"プレイヤー1",tabP2:"プレイヤー2",resume:"つづける",menu:"メニュー",menu2:"メニュー",next:"次へ ►",doneT:"すごい！",overT:"ゲームオーバー"},
-ko:{t1:"수호자",t2:"우주",solo:"1인 플레이 👤",duo:"2인 플레이 👥",levels:"🚀 레벨",shop:"🛒 상점",set:"⚙ 설정",back:"뒤로",lblLang:"언어",tabP1:"플레이어 1",tabP2:"플레이어 2",resume:"계속",menu:"메뉴",menu2:"메뉴",next:"다음 ►",doneT:"잘했어요!",overT:"게임 오버"},
-tr:{t1:"Bekçi",t2:"Uzayın",solo:"Tek oyuncu 👤",duo:"İki oyuncu 👥",levels:"🚀 Bölümler",shop:"🛒 Mağaza",set:"⚙ Ayarlar",back:"Geri",lblLang:"Dil",tabP1:"Oyuncu 1",tabP2:"Oyuncu 2",resume:"Devam",menu:"Menü",menu2:"Menü",next:"Sonraki ►",doneT:"Aferin!",overT:"Oyun bitti"},
-id:{t1:"Penjaga",t2:"Antariksa",solo:"1 pemain 👤",duo:"2 pemain 👥",levels:"🚀 Level",shop:"🛒 Toko",set:"⚙ Pengaturan",back:"Kembali",lblLang:"Bahasa",tabP1:"Pemain 1",tabP2:"Pemain 2",resume:"Lanjut",menu:"Menu",menu2:"Menu",next:"Berikutnya ►",doneT:"Bagus!",overT:"Permainan Selesai"},
-hi:{t1:"रक्षक",t2:"अंतरिक्ष का",solo:"1 खिलाड़ी 👤",duo:"2 खिलाड़ी 👥",levels:"🚀 स्तर",shop:"🛒 दुकान",set:"⚙ सेटिंग्स",back:"वापस",lblLang:"भाषा",tabP1:"खिलाड़ी 1",tabP2:"खिलाड़ी 2",resume:"जारी रखें",menu:"मेनू",menu2:"मेनू",next:"अगला ►",doneT:"शाबाश!",overT:"खेल समाप्त"},
-ur:{t1:"نگهبان",t2:"خلا کا",solo:"1 کھلاڑی 👤",duo:"2 کھلاڑی 👥",levels:"🚀 مرحلے",shop:"🛒 دکان",set:"⚙ ترتیبات",back:"واپس",lblLang:"زبان",tabP1:"کھلاڑی 1",tabP2:"کھلاڑی 2",resume:"جاری رکھیں",menu:"مینو",menu2:"مینو",next:"اگلا ►",doneT:"شاباش!",overT:"کھیل ختم"},
-fa:{t1:"نگهبان",t2:"فضا",solo:"۱ بازیکن 👤",duo:"۲ بازیکن 👥",levels:"🚀 مرحله‌ها",shop:"🛒 فروشگاه",set:"⚙ تنظیمات",back:"بازگشت",lblLang:"زبان",tabP1:"بازیکن ۱",tabP2:"بازیکن ۲",resume:"ادامه",menu:"منو",menu2:"منو",next:"بعدی ►",doneT:"آفرین!",overT:"بازی تمام شد"},
-nl:{t1:"Wachter",t2:"van de Ruimte",solo:"1 speler 👤",duo:"2 spelers 👥",levels:"🚀 Levels",shop:"🛒 Winkel",set:"⚙ Instellingen",back:"Terug",lblLang:"Taal",tabP1:"Speler 1",tabP2:"Speler 2",resume:"Doorgaan",menu:"Menu",menu2:"Menu",next:"Volgende ►",doneT:"Goed gedaan!",overT:"Game over"},
-bn:{t1:"রক্ষক",t2:"মহাকাশের",solo:"১ জন খেলোয়াড় 👤",duo:"২ জন খেলোয়াড় 👥",levels:"🚀 স্তর",shop:"🛒 দোকান",set:"⚙ সেটিংস",back:"ফিরে যান",lblLang:"ভাষা",tabP1:"খেলোয়াড় ১",tabP2:"খেলোয়াড় ২",resume:"চালিয়ে যান",menu:"মেনু",menu2:"মেনু",next:"পরবর্তী ►",doneT:"দারুণ!",overT:"খেলা শেষ"}
+scoreWord:"Score",goldWord:"Gold",balance:"Balance",newBest:"New record! 🏆",bestKeep:"Best: ",
+allDone:"All 100 levels complete! 🏆",popTriple:"shots",popShieldT:"energy shield!",popSlowT:"time slow!",buy:"Buy",chosen:"Selected",maxed:"Max",p1:"Player 1",p2:"Player 2",
+csT1:"Privacy",csT2:"Policy",csLead:"By pressing the «Next» button below, you agree that we:",
+cs1:"✅ We never collect your data",cs2:"✅ We never show you ads or anything annoying like them",cs3:"✅ We never download any virus or mess with your device",
+csOut:"And you carry on with the rest — have fun 🚀",csOnce:"This window appears only once, the first time you run the game",csNext:"Next ►",
+netT1:"Multiplayer",netT2:"up to 3 players",netDesc:"Real play for up to three players over the internet — everyone on their own device.<br>Create a room and send the code to a friend, or join with a friend's code.<br>🟡 The host is player 1 &nbsp;•&nbsp; 🔵 The guest is player 2 &nbsp;•&nbsp; 🟣 A third player joins with the same code",
+netType:"Multiplayer mode:",mtCoop:"🤝 Co-op — fight the monsters together",mtVs:"⚔ Versus — fire and freeze!",
+hostBtn:"Create room (host) 🟡",roomCode:"Room code:",joinPh:"Enter code",joinBtn:"Join 🔵",
+modeT:"Choose a mode",modeDesc:"Local: all players on this same device — touchscreen or keyboard.<br>Online: everyone on their own device, in a room with a code.",
+modeSoloT:"Normal play — choose a mode",modeVsT:"Play against someone — choose a mode",
+mSolo1t:"👤 Alone on this device",mSolo1d:"The classic adventure — 3100 levels and 100 ships",
+mSolo2t:"👥 Local with a friend — same device",mSolo2d:"Co-op: two players on one screen",
+mSolo3t:"👨‍👩‍👦 Three players locally",mSolo3d:"Co-op: three players on the same device",
+mVs1t:"⚔ Local — same device",mVs1d:"Two players: top vs bottom + gold freezing",
+mVs2t:"⚔ Three players locally",mVs2d:"Trio: three zones on screen + freezing",
+mNetT:"🌐 Online — everyone on their own device",mNetD:"Up to 3 players — co-op or versus",
+frzBtn:"❄ Freeze opponent 3s — 🪙 50",pauseT:"Pause",muteT:"Sound",fsT:"Fullscreen",
+tierWord:"Lv",resumeFrom:"▸ Continue from level",shieldBlock:"Shield blocked it!",playerWon:"🏆 Player {n} won!",
+lvlDone:"You completed level",completedAll:"All complete! 🏆",allLevelsDone:"You completed all levels!",perPlayer:"per player",goWord:"Go!",
+forLevel:"for the whole level!",ship0Desc:"The base ship — free",shipStats:"+{d}% power, +{r}% fire rate, +{s}% speed",
+upMaxed:"Maxed ✓",select:"Select",playerWord:"Player",
+noteShipsRename:"100 ships! Each with its own shape, color and stats — rename your selected ship in the field above ✏️",
+lvlBackTitle:"Back to your current level page",
+netYouLeft:"You left the multiplayer game",netPeerLeft:"The other player left — back to the menu",netDisconnected:"Connection to the other player lost",
+frozenMsg:"❄ Frozen for {n}s!",needCoinsMsg:"You need 🪙 {n} to freeze the opponent!",goldNotEnough:"Not enough gold to freeze!",
+playersInRoom:"Players in room: {n} of 3",comboMsg:"Combo ×{n} (×{m} multiplier)",bossLeft:"☠ {n} boss left!",
+roomReady:"Room ready ✅ — send the code to your friends (up to two players join with the same code)",noRoom:"No room with that code",netErr:"Error: ",
+preparingRoom:"Preparing the room…",sendCodeWait:"Send the code to your friend and wait for them to join…",connecting:"Connecting…",cantConnect:"Could not connect — check the code",
+matchVs:"⚔ Mode: versus — fire at your opponent and freeze them!",matchCoop:"🤝 Mode: co-op — fight the monsters together!",
+youBlue:"You are the blue player 🔵",youPurple:"You are the purple player 🟣",pBlue:"Blue player",pPurple:"Purple player",joinBanner:"{p} joined the room!",
+devCredit:"👨‍💻 Developer: Majd Iyad Naqsha",shipNamePh:"Your ship's name",powT:"triple",powS:"shield",powW:"slow",
+upDmgN:"Firepower",upDmgD:"+25% bullet damage per level",upRateN:"Fire rate",upRateD:"4% faster firing per level",
+upLinesN:"Shot lines",upLinesD:"Two extra shot lines per level — lines reset automatically every 10 levels",
+upSpdN:"Move speed",upSpdD:"Faster ship per level",upLifeN:"Extra shields",upLifeD:"+1 shield (heart) per level",
+upCoinN:"Gold magnet",upCoinD:"+15% gold from every pickup per level",upShieldN:"Crash immunity",upShieldD:"+0.3s of protection after each hit",
+upSlowN:"Time slow",upSlowD:"+1s of slow-mo effect",upDropN:"Upgrade luck",upDropD:"Better chance of upgrade drops",
+upBspdN:"Bullet speed",upBspdD:"Faster bullets per level",upGoldN:"Sky treasures",upGoldD:"+15 bonus gold at the end of each level",
+upSyncN:"Sync frames",upSyncD:"Faster sync in two-device play — more frames sent per level",
+shipB0:"Voyager",shipB1:"Falcon",shipB2:"Lightning",shipB3:"Shadow",shipB4:"Dragon",shipB5:"Ghost",shipB6:"King",shipB7:"Space Star",
+shipB8:"Steel",shipB9:"Moon",shipB10:"Sun",shipB11:"Fire",shipB12:"Ice",shipB13:"Wind",shipB14:"Thunder",shipB15:"Meteor",
+shipB16:"Storm",shipB17:"Arrow",shipB18:"Eagle",shipB19:"Phoenix",
+shipR1:"Bright",shipR2:"Grand",shipR3:"Legendary",shipR4:"Ultra",boss0:"Crimson Behemoth",boss1:"Mother of Perils",boss2:"Lord of Darkness",boss3:"The Last Monster",boss4:"Shadow Bat",boss5:"Silver Serpent",boss6:"Armored Beetle",boss7:"Star Oracle",boss8:"Volcanic Giant",boss9:"Frost Queen",boss10:"Space Octopus",boss11:"Rotor Bird",boss12:"Hammer Head",boss13:"Nebula Ghost",boss14:"Cube King",boss15:"Hell Scissors",boss16:"Fire Engine",boss17:"Shield Bearer",boss18:"Horizon Sniper",boss19:"The Final Form",bossesMulti:"☠ {n} bosses incoming — each one different!",miniBoss:"☠ Level guardian appeared!",netOneLeft:"A player left the room",netBtnT:"🌐 Online play",ctrl1:"<b>Player 1</b>: <b>WASD</b> move + <b>V</b> fire",ctrl2:"<b>Player 2</b>: <b>Arrows</b> move + <b>Space</b> fire",ctrl3:"<b>Player 3</b>: <b>I J K L</b> move + <b>H</b> fire",frzT1:"Freeze player 1",frzT2:"Freeze player 2",th0:"Desert Night",th1:"Purple Nebula",th2:"Neon Forest",th3:"Aurora"},
+es:{t1:"Guardián",t2:"del Espacio",menuDesc:"Defiende la nave… dispara… y enfrenta un monstruo gigante cada cinco niveles.<br>Cada nivel desbloquea el siguiente.",solo:"Jugar normal 👤",duo:"Jugar contra otro 👥",levels:"🚀 Niveles",shop:"🛒 Tienda",set:"⚙ Ajustes",back:"Volver",k1:"<b>Flechas</b> o <b>WASD</b> mueven en todas direcciones",k2:"<b>Espacio</b> o <b>V</b> para disparar",k3:"<b>P</b> pausa",k4:"Móvil: toca y arrastra en la pantalla, o activa los botones de flechas en ajustes",lvT1:"Elegir",lvT2:"nivel",stT2:"Ajustes",shT2:"Tienda",paT1:"Pausa",paT2:"",lblLang:"Idioma",lblVolShot:"Volumen de disparos 🔫",lblVolMusic:"Volumen de melodía 🎵",lblThemes:"Temas de color",lblSound:"Efectos de sonido",lblMusic:"Música",lblShake:"Vibración de pantalla",lblMobile:"Control móvil: arrastrar / flechas",lblRename:"✏️ Nombre de la nave",tabP1:"Jugador 1",tabP2:"Jugador 2",tabP3:"Jugador 3",tabUps:"⚡ Mejoras",tabShips:"🚀 Naves",resume:"Seguir",menu:"Menú",menu2:"Menú",doneT:"¡Bien hecho!",next:"Siguiente nivel ►",levels2:"Niveles",levels3:"Niveles",again:"Reintentar",overT:"Fin del juego",retry:"Reintentar nivel",lblScore:"Puntos",lblGold:"🪙 Oro",lblLevel:"Nivel",lblLives:"Escudos",lblBest:"Récord",levelWord:"Nivel",bossWord:"¡JEFE A LA VISTA!",scoreWord:"Puntos",goldWord:"Oro",balance:"Saldo",newBest:"¡Nuevo récord! 🏆",bestKeep:"Mejor: ",buy:"Comprar",chosen:"Elegida",select:"Elegir",upMaxed:"Máximo ✓",playerWord:"Jugador",tierWord:"Nv",goWord:"¡Ya!",modeT:"Elige un modo",netT1:"Multijugador",netT2:"hasta 3 jugadores",csT1:"Privacidad",csT2:"",csNext:"Siguiente ►",completedAll:"¡Todo completado! 🏆",lvlDone:"Completaste el nivel"},
+fr:{t1:"Gardien",t2:"de l'Espace",menuDesc:"Défends le vaisseau… tire… et affronte un monstre géant tous les cinq niveaux.<br>Chaque niveau débloque le suivant.",solo:"Jouer normal 👤",duo:"Jouer contre un autre 👥",levels:"🚀 Niveaux",shop:"🛒 Boutique",set:"⚙ Réglages",back:"Retour",k1:"<b>Flèches</b> ou <b>WASD</b> pour se déplacer",k2:"<b>Espace</b> ou <b>V</b> pour tirer",k3:"<b>P</b> pause",k4:"Mobile : touche et glisse sur l'écran, ou active les boutons flèches dans les réglages",lvT1:"Choisir",lvT2:"niveau",stT2:"Réglages",shT2:"Boutique",paT1:"Pause",paT2:"",lblLang:"Langue",lblVolShot:"Volume des tirs 🔫",lblVolMusic:"Volume de la mélodie 🎵",lblThemes:"Thèmes de couleur",lblSound:"Effets sonores",lblMusic:"Musique",lblShake:"Secousse de l'écran",lblMobile:"Contrôle mobile : glisser / flèches",lblRename:"✏️ Nom du vaisseau",tabP1:"Joueur 1",tabP2:"Joueur 2",tabP3:"Joueur 3",tabUps:"⚡ Améliorations",tabShips:"🚀 Vaisseaux",resume:"Continuer",menu:"Menu",menu2:"Menu",doneT:"Bravo !",next:"Niveau suivant ►",levels2:"Niveaux",levels3:"Niveaux",again:"Réessayer",overT:"Fin de la partie",retry:"Réessayer le niveau",lblScore:"Points",lblGold:"🪙 Or",lblLevel:"Niveau",lblLives:"Boucliers",lblBest:"Record",levelWord:"Niveau",bossWord:"BOSS EN APPROCHE !",scoreWord:"Points",goldWord:"Or",balance:"Solde",newBest:"Nouveau record ! 🏆",bestKeep:"Record : ",buy:"Acheter",chosen:"Choisie",select:"Choisir",upMaxed:"Max ✓",playerWord:"Joueur",tierWord:"Nv",goWord:"C'est parti !",modeT:"Choisis un mode",netT1:"Multijoueur",netT2:"jusqu'à 3 joueurs",csT1:"Confidentialité",csT2:"",csNext:"Suivant ►",completedAll:"Tout est terminé ! 🏆",lvlDone:"Niveau terminé"},
+de:{t1:"Wächter",t2:"des Weltalls",menuDesc:"Verteidige das Schiff… feuere… und stelle dich alle fünf Level einem riesigen Monster.<br>Jedes Level schaltet das nächste frei.",solo:"Normal spielen 👤",duo:"Gegen einen anderen spielen 👥",levels:"🚀 Level",shop:"🛒 Laden",set:"⚙ Einstellungen",back:"Zurück",k1:"<b>Pfeiltasten</b> oder <b>WASD</b> bewegen in alle Richtungen",k2:"<b>Leertaste</b> oder <b>V</b> zum Schießen",k3:"<b>P</b> Pause",k4:"Mobil: Bildschirm berühren und ziehen, oder Pfeiltasten in den Einstellungen aktivieren",lvT1:"Wählen",lvT2:"Level",stT2:"Einstellungen",shT2:"Laden",paT1:"Pause",paT2:"",lblLang:"Sprache",lblVolShot:"Schuss-Lautstärke 🔫",lblVolMusic:"Melodie-Lautstärke 🎵",lblThemes:"Farbthemen",lblSound:"Soundeffekte",lblMusic:"Musik",lblShake:"Bildschirmwackeln",lblMobile:"Mobilsteuerung: Ziehen / Pfeile",lblRename:"✏️ Schiffsname",tabP1:"Spieler 1",tabP2:"Spieler 2",tabP3:"Spieler 3",tabUps:"⚡ Upgrades",tabShips:"🚀 Schiffe",resume:"Weiter",menu:"Menü",menu2:"Menü",doneT:"Gut gemacht!",next:"Nächstes Level ►",levels2:"Level",levels3:"Level",again:"Erneut",overT:"Spiel vorbei",retry:"Level wiederholen",lblScore:"Punkte",lblGold:"🪙 Gold",lblLevel:"Level",lblLives:"Schilde",lblBest:"Rekord",levelWord:"Level",bossWord:"BOSS KOMMT!",scoreWord:"Punkte",goldWord:"Gold",balance:"Guthaben",newBest:"Neuer Rekord! 🏆",bestKeep:"Rekord: ",buy:"Kaufen",chosen:"Gewählt",select:"Wählen",upMaxed:"Max ✓",playerWord:"Spieler",tierWord:"Lv",goWord:"Los!",modeT:"Modus wählen",netT1:"Mehrspieler",netT2:"bis zu 3 Spieler",csT1:"Datenschutz",csT2:"",csNext:"Weiter ►",completedAll:"Alles geschafft! 🏆",lvlDone:"Level abgeschlossen"},
+it:{t1:"Guardiano",t2:"dello Spazio",menuDesc:"Difendi la nave… spara… e affronta un mostro gigante ogni cinque livelli.<br>Ogni livello sblocca il successivo.",solo:"Gioca normale 👤",duo:"Gioca contro un altro 👥",levels:"🚀 Livelli",shop:"🛒 Negozio",set:"⚙ Impostazioni",back:"Indietro",k1:"<b>Frecce</b> o <b>WASD</b> per muoverti",k2:"<b>Spazio</b> o <b>V</b> per sparare",k3:"<b>P</b> pausa",k4:"Cellulare: tocca e trascina sullo schermo, o attiva i pulsanti freccia nelle impostazioni",lvT1:"Scegli",lvT2:"livello",stT2:"Impostazioni",shT2:"Negozio",paT1:"Pausa",paT2:"",lblLang:"Lingua",lblVolShot:"Volume dei colpi 🔫",lblVolMusic:"Volume della melodia 🎵",lblThemes:"Temi colore",lblSound:"Effetti sonori",lblMusic:"Musica",lblShake:"Scuotimento dello schermo",lblMobile:"Controllo mobile: trascina / frecce",lblRename:"✏️ Nome della nave",tabP1:"Giocatore 1",tabP2:"Giocatore 2",tabP3:"Giocatore 3",tabUps:"⚡ Potenziamenti",tabShips:"🚀 Navi",resume:"Continua",menu:"Menu",menu2:"Menu",doneT:"Bravo!",next:"Livello successivo ►",levels2:"Livelli",levels3:"Livelli",again:"Riprova",overT:"Fine del gioco",retry:"Riprova il livello",lblScore:"Punti",lblGold:"🪙 Oro",lblLevel:"Livello",lblLives:"Scudi",lblBest:"Record",levelWord:"Livello",bossWord:"BOSS IN ARRIVO!",scoreWord:"Punti",goldWord:"Oro",balance:"Saldo",newBest:"Nuovo record! 🏆",bestKeep:"Record: ",buy:"Compra",chosen:"Scelta",select:"Scegli",upMaxed:"Max ✓",playerWord:"Giocatore",tierWord:"Lv",goWord:"Via!",modeT:"Scegli una modalità",netT1:"Multigiocatore",netT2:"fino a 3 giocatori",csT1:"Privacy",csT2:"",csNext:"Avanti ►",completedAll:"Tutto completato! 🏆",lvlDone:"Livello completato"},
+pt:{t1:"Guardião",t2:"do Espaço",menuDesc:"Defenda a nave… atire… e enfrente um monstro gigante a cada cinco níveis.<br>Cada nível desbloqueia o próximo.",solo:"Jogar normal 👤",duo:"Jogar contra outro 👥",levels:"🚀 Níveis",shop:"🛒 Loja",set:"⚙ Ajustes",back:"Voltar",k1:"<b>Setas</b> ou <b>WASD</b> movem em todas as direções",k2:"<b>Espaço</b> ou <b>V</b> para atirar",k3:"<b>P</b> pausa",k4:"Celular: toque e arraste na tela, ou ative os botões de seta nos ajustes",lvT1:"Escolher",lvT2:"nível",stT2:"Ajustes",shT2:"Loja",paT1:"Pausa",paT2:"",lblLang:"Idioma",lblVolShot:"Volume dos tiros 🔫",lblVolMusic:"Volume da melodia 🎵",lblThemes:"Temas de cor",lblSound:"Efeitos sonoros",lblMusic:"Música",lblShake:"Tremor da tela",lblMobile:"Controle móvel: arrastar / setas",lblRename:"✏️ Nome da nave",tabP1:"Jogador 1",tabP2:"Jogador 2",tabP3:"Jogador 3",tabUps:"⚡ Melhorias",tabShips:"🚀 Naves",resume:"Continuar",menu:"Menu",menu2:"Menu",doneT:"Muito bem!",next:"Próximo nível ►",levels2:"Níveis",levels3:"Níveis",again:"Tentar de novo",overT:"Fim de jogo",retry:"Repetir nível",lblScore:"Pontos",lblGold:"🪙 Ouro",lblLevel:"Nível",lblLives:"Escudos",lblBest:"Recorde",levelWord:"Nível",bossWord:"CHEFE À VISTA!",scoreWord:"Pontos",goldWord:"Ouro",balance:"Saldo",newBest:"Novo recorde! 🏆",bestKeep:"Recorde: ",buy:"Comprar",chosen:"Escolhida",select:"Escolher",upMaxed:"Máx ✓",playerWord:"Jogador",tierWord:"Nv",goWord:"Já!",modeT:"Escolha um modo",netT1:"Multijogador",netT2:"até 3 jogadores",csT1:"Privacidade",csT2:"",csNext:"Próximo ►",completedAll:"Tudo completo! 🏆",lvlDone:"Nível concluído"},
+ru:{t1:"Страж",t2:"Космоса",menuDesc:"Защищай корабль… стреляй… и встречай гигантского монстра каждые пять уровней.<br>Каждый уровень открывает следующий.",solo:"Обычная игра 👤",duo:"Играть против другого 👥",levels:"🚀 Уровни",shop:"🛒 Магазин",set:"⚙ Настройки",back:"Назад",k1:"<b>Стрелки</b> или <b>WASD</b> — движение во все стороны",k2:"<b>Пробел</b> или <b>V</b> — стрельба",k3:"<b>P</b> пауза",k4:"Телефон: касайся и веди пальцем по экрану, или включи кнопки-стрелки в настройках",lvT1:"Выбрать",lvT2:"уровень",stT2:"Настройки",shT2:"Магазин",paT1:"Пауза",paT2:"",lblLang:"Язык",lblVolShot:"Громкость выстрелов 🔫",lblVolMusic:"Громкость мелодии 🎵",lblThemes:"Цветовые темы",lblSound:"Звуковые эффекты",lblMusic:"Музыка",lblShake:"Тряска экрана",lblMobile:"Управление на телефоне: свайп / стрелки",lblRename:"✏️ Название корабля",tabP1:"Игрок 1",tabP2:"Игрок 2",tabP3:"Игрок 3",tabUps:"⚡ Улучшения",tabShips:"🚀 Корабли",resume:"Продолжить",menu:"Меню",menu2:"Меню",doneT:"Отлично!",next:"Следующий уровень ►",levels2:"Уровни",levels3:"Уровни",again:"Заново",overT:"Игра окончена",retry:"Повторить уровень",lblScore:"Очки",lblGold:"🪙 Золото",lblLevel:"Уровень",lblLives:"Щиты",lblBest:"Рекорд",levelWord:"Уровень",bossWord:"БОСС ПРИБЛИЖАЕТСЯ!",scoreWord:"Очки",goldWord:"Золото",balance:"Баланс",newBest:"Новый рекорд! 🏆",bestKeep:"Рекорд: ",buy:"Купить",chosen:"Выбран",select:"Выбрать",upMaxed:"Макс ✓",playerWord:"Игрок",tierWord:"Ур",goWord:"Вперёд!",modeT:"Выберите режим",netT1:"Мультиплеер",netT2:"до 3 игроков",csT1:"Конфиденциальность",csT2:"",csNext:"Далее ►",completedAll:"Всё пройдено! 🏆",lvlDone:"Уровень пройден"},
+zh:{t1:"守护者",t2:"星空",menuDesc:"保卫飞船……开火……每五个关卡面对一只巨型怪物。<br>每个关卡解锁下一关。",solo:"普通模式 👤",duo:"与另一人对战 👥",levels:"🚀 关卡",shop:"🛒 商店",set:"⚙ 设置",back:"返回",k1:"<b>方向键</b>或<b>WASD</b>全向移动",k2:"<b>空格</b>或<b>V</b>射击",k3:"<b>P</b> 暂停",k4:"手机：在屏幕上触摸拖动，或在设置中开启方向按钮",lvT1:"选择",lvT2:"关卡",stT2:"设置",shT2:"商店",paT1:"暂停",paT2:"",lblLang:"语言",lblVolShot:"射击音量 🔫",lblVolMusic:"旋律音量 🎵",lblThemes:"配色主题",lblSound:"音效",lblMusic:"音乐",lblShake:"屏幕震动",lblMobile:"手机控制：拖动 / 方向键",lblRename:"✏️ 飞船名称",tabP1:"玩家1",tabP2:"玩家2",tabP3:"玩家3",tabUps:"⚡ 升级",tabShips:"🚀 飞船",resume:"继续",menu:"菜单",menu2:"菜单",doneT:"干得好！",next:"下一关 ►",levels2:"关卡",levels3:"关卡",again:"重试",overT:"游戏结束",retry:"重玩本关",lblScore:"分数",lblGold:"🪙 金币",lblLevel:"关卡",lblLives:"护盾",lblBest:"最佳",levelWord:"关卡",bossWord:"BOSS 来袭！",scoreWord:"分数",goldWord:"金币",balance:"余额",newBest:"新纪录！🏆",bestKeep:"最佳：",buy:"购买",chosen:"已选",select:"选择",upMaxed:"已满 ✓",playerWord:"玩家",tierWord:"级",goWord:"出发！",modeT:"选择模式",netT1:"多人游戏",netT2:"最多3人",csT1:"隐私",csT2:"",csNext:"下一步 ►",completedAll:"全部通关！🏆",lvlDone:"你完成了关卡"},
+ja:{t1:"ガーディアン",t2:"宇宙",menuDesc:"船を守って…撃って…5ステージごとに巨大モンスターと対決。<br>クリアで次のステージが解放。",solo:"ふつうに遊ぶ 👤",duo:"他のプレイヤーと対戦 👥",levels:"🚀 ステージ",shop:"🛒 ショップ",set:"⚙ 設定",back:"戻る",k1:"<b>矢印</b>または<b>WASD</b>で全方向に移動",k2:"<b>スペース</b>または<b>V</b>で発射",k3:"<b>P</b> 一時停止",k4:"スマホ：画面をタッチしてドラッグ、または設定で矢印ボタンを有効に",lvT1:"選ぶ",lvT2:"ステージ",stT2:"設定",shT2:"ショップ",paT1:"一時停止",paT2:"",lblLang:"言語",lblVolShot:"射撃の音量 🔫",lblVolMusic:"メロディの音量 🎵",lblThemes:"カラーテーマ",lblSound:"効果音",lblMusic:"音楽",lblShake:"画面シェイク",lblMobile:"スマホ操作：ドラッグ / 矢印",lblRename:"✏️ 船の名前",tabP1:"プレイヤー1",tabP2:"プレイヤー2",tabP3:"プレイヤー3",tabUps:"⚡ アップグレード",tabShips:"🚀 船",resume:"つづける",menu:"メニュー",menu2:"メニュー",doneT:"すごい！",next:"次のステージ ►",levels2:"ステージ",levels3:"ステージ",again:"リトライ",overT:"ゲームオーバー",retry:"ステージをやり直す",lblScore:"スコア",lblGold:"🪙 ゴールド",lblLevel:"ステージ",lblLives:"シールド",lblBest:"ベスト",levelWord:"ステージ",bossWord:"ボス接近！",scoreWord:"スコア",goldWord:"ゴールド",balance:"残高",newBest:"新記録！🏆",bestKeep:"ベスト：",buy:"購入",chosen:"選択中",select:"選ぶ",upMaxed:"最大 ✓",playerWord:"プレイヤー",tierWord:"Lv",goWord:"発進！",modeT:"モードを選ぶ",netT1:"マルチプレイ",netT2:"最大3人",csT1:"プライバシー",csT2:"",csNext:"次へ ►",completedAll:"全ステージクリア！🏆",lvlDone:"ステージクリア"},
+ko:{t1:"수호자",t2:"우주",menuDesc:"배를 지키고… 발사하고… 다섯 레벨마다 거대 몬스터와 맞서세요.<br>레벨을 클리어하면 다음 레벨이 열립니다.",solo:"일반 플레이 👤",duo:"다른 플레이어와 대결 👥",levels:"🚀 레벨",shop:"🛒 상점",set:"⚙ 설정",back:"뒤로",k1:"<b>화살표</b> 또는 <b>WASD</b>로 전 방향 이동",k2:"<b>스페이스</b> 또는 <b>V</b> 발사",k3:"<b>P</b> 일시정지",k4:"모바일: 화면을 터치해 드래그하거나, 설정에서 화살표 버튼 켜기",lvT1:"선택",lvT2:"레벨",stT2:"설정",shT2:"상점",paT1:"일시정지",paT2:"",lblLang:"언어",lblVolShot:"발사 음량 🔫",lblVolMusic:"멜로디 음량 🎵",lblThemes:"색상 테마",lblSound:"효과음",lblMusic:"음악",lblShake:"화면 흔들림",lblMobile:"모바일 조작: 드래그 / 화살표",lblRename:"✏️ 배 이름",tabP1:"플레이어 1",tabP2:"플레이어 2",tabP3:"플레이어 3",tabUps:"⚡ 업그레이드",tabShips:"🚀 배",resume:"계속",menu:"메뉴",menu2:"메뉴",doneT:"잘했어요!",next:"다음 레벨 ►",levels2:"레벨",levels3:"레벨",again:"다시 시도",overT:"게임 오버",retry:"레벨 다시 하기",lblScore:"점수",lblGold:"🪙 골드",lblLevel:"레벨",lblLives:"방어막",lblBest:"최고",levelWord:"레벨",bossWord:"보스 출현!",scoreWord:"점수",goldWord:"골드",balance:"잔액",newBest:"신기록! 🏆",bestKeep:"최고: ",buy:"구매",chosen:"선택됨",select:"선택",upMaxed:"최대 ✓",playerWord:"플레이어",tierWord:"Lv",goWord:"출발!",modeT:"모드 선택",netT1:"멀티플레이",netT2:"최대 3명",csT1:"개인정보",csT2:"",csNext:"다음 ►",completedAll:"전부 클리어! 🏆",lvlDone:"레벨 클리어"},
+tr:{t1:"Bekçi",t2:"Uzayın",menuDesc:"Gemini savun… ateş et… her beş seviyede dev bir canavarla yüzleş.<br>Her seviye bir sonrakini açar.",solo:"Normal oyna 👤",duo:"Bir başkasına karşı oyna 👥",levels:"🚀 Bölümler",shop:"🛒 Mağaza",set:"⚙ Ayarlar",back:"Geri",k1:"<b>Ok tuşları</b> veya <b>WASD</b> ile her yöne hareket",k2:"<b>Boşluk</b> veya <b>V</b> ateş",k3:"<b>P</b> duraklat",k4:"Telefon: ekrana dokunup sürükle veya ayarlardan ok düğmelerini aç",lvT1:"Seç",lvT2:"Bölüm",stT2:"Ayarlar",shT2:"Mağaza",paT1:"Duraklatıldı",paT2:"",lblLang:"Dil",lblVolShot:"Ateş sesi 🔫",lblVolMusic:"Melodi sesi 🎵",lblThemes:"Renk temaları",lblSound:"Ses efektleri",lblMusic:"Müzik",lblShake:"Ekran sarsıntısı",lblMobile:"Telefon kontrolü: sürükle / oklar",lblRename:"✏️ Gemi adı",tabP1:"Oyuncu 1",tabP2:"Oyuncu 2",tabP3:"Oyuncu 3",tabUps:"⚡ Yükseltmeler",tabShips:"🚀 Gemiler",resume:"Devam",menu:"Menü",menu2:"Menü",doneT:"Aferin!",next:"Sonraki bölüm ►",levels2:"Bölümler",levels3:"Bölümler",again:"Tekrar dene",overT:"Oyun bitti",retry:"Bölümü tekrarla",lblScore:"Puan",lblGold:"🪙 Altın",lblLevel:"Bölüm",lblLives:"Kalkanlar",lblBest:"Rekor",levelWord:"Bölüm",bossWord:"BOSS GELİYOR!",scoreWord:"Puan",goldWord:"Altın",balance:"Bakiye",newBest:"Yeni rekor! 🏆",bestKeep:"Rekor: ",buy:"Satın al",chosen:"Seçili",select:"Seç",upMaxed:"Tam ✓",playerWord:"Oyuncu",tierWord:"Sv",goWord:"Hadi!",modeT:"Bir mod seç",netT1:"Çok oyunculu",netT2:"en fazla 3 oyuncu",csT1:"Gizlilik",csT2:"",csNext:"İleri ►",completedAll:"Hepsi tamam! 🏆",lvlDone:"Bölümü tamamladın"},
+id:{t1:"Penjaga",t2:"Antariksa",menuDesc:"Lindungi kapal… tembak… dan hadapi monster raksasa setiap lima level.<br>Setiap level membuka level berikutnya.",solo:"Main normal 👤",duo:"Main melawan pemain lain 👥",levels:"🚀 Level",shop:"🛒 Toko",set:"⚙ Pengaturan",back:"Kembali",k1:"<b>Panah</b> atau <b>WASD</b> bergerak ke segala arah",k2:"<b>Spasi</b> atau <b>V</b> menembak",k3:"<b>P</b> jeda",k4:"Ponsel: sentuh dan geser di layar, atau aktifkan tombol panah di pengaturan",lvT1:"Pilih",lvT2:"Level",stT2:"Pengaturan",shT2:"Toko",paT1:"Jeda",paT2:"",lblLang:"Bahasa",lblVolShot:"Volume tembakan 🔫",lblVolMusic:"Volume melodi 🎵",lblThemes:"Tema warna",lblSound:"Efek suara",lblMusic:"Musik",lblShake:"Guncangan layar",lblMobile:"Kontrol ponsel: geser / panah",lblRename:"✏️ Nama kapal",tabP1:"Pemain 1",tabP2:"Pemain 2",tabP3:"Pemain 3",tabUps:"⚡ Peningkatan",tabShips:"🚀 Kapal",resume:"Lanjut",menu:"Menu",menu2:"Menu",doneT:"Bagus!",next:"Level berikutnya ►",levels2:"Level",levels3:"Level",again:"Coba lagi",overT:"Permainan Selesai",retry:"Ulangi level",lblScore:"Skor",lblGold:"🪙 Emas",lblLevel:"Level",lblLives:"Perisai",lblBest:"Terbaik",levelWord:"Level",bossWord:"BOSS DATANG!",scoreWord:"Skor",goldWord:"Emas",balance:"Saldo",newBest:"Rekor baru! 🏆",bestKeep:"Terbaik: ",buy:"Beli",chosen:"Dipilih",select:"Pilih",upMaxed:"Maks ✓",playerWord:"Pemain",tierWord:"Lv",goWord:"Ayo!",modeT:"Pilih mode",netT1:"Multipemain",netT2:"hingga 3 pemain",csT1:"Privasi",csT2:"",csNext:"Lanjut ►",completedAll:"Semua selesai! 🏆",lvlDone:"Kamu menyelesaikan level"},
+hi:{t1:"रक्षक",t2:"अंतरिक्ष का",menuDesc:"जहाज़ की रक्षा करो… गोली चलाओ… और हर पाँच स्तर पर एक विशाल राक्षस का सामना करो।<br>हर स्तर अगला स्तर खोलता है।",solo:"सामान्य खेल 👤",duo:"दूसरे खिलाड़ी से खेलो 👥",levels:"🚀 स्तर",shop:"🛒 दुकान",set:"⚙ सेटिंग्स",back:"वापस",k1:"<b>तीर</b> या <b>WASD</b> से हर दिशा में चलो",k2:"<b>स्पेस</b> या <b>V</b> से गोली चलाओ",k3:"<b>P</b> रोको",k4:"मोबाइल: स्क्रीन पर छूकर खींचो, या सेटिंग्स में तीर बटन चालू करो",lvT1:"चुनो",lvT2:"स्तर",stT2:"सेटिंग्स",shT2:"दुकान",paT1:"रुका हुआ",paT2:"",lblLang:"भाषा",lblVolShot:"गोली आवाज़ 🔫",lblVolMusic:"धुन आवाज़ 🎵",lblThemes:"रंग थीम",lblSound:"ध्वनि प्रभाव",lblMusic:"संगीत",lblShake:"स्क्रीन कंपन",lblMobile:"मोबाइल नियंत्रण: खींचो / तीर",lblRename:"✏️ जहाज़ का नाम",tabP1:"खिलाड़ी 1",tabP2:"खिलाड़ी 2",tabP3:"खिलाड़ी 3",tabUps:"⚡ अपग्रेड",tabShips:"🚀 जहाज़",resume:"जारी रखें",menu:"मेनू",menu2:"मेनू",doneT:"शाबाश!",next:"अगला स्तर ►",levels2:"स्तर",levels3:"स्तर",again:"फिर कोशिश",overT:"खेल समाप्त",retry:"स्तर दोहराओ",lblScore:"अंक",lblGold:"🪙 सोना",lblLevel:"स्तर",lblLives:"कवच",lblBest:"सर्वश्रेष्ठ",levelWord:"स्तर",bossWord:"बॉस आ रहा है!",scoreWord:"अंक",goldWord:"सोना",balance:"बैलेंस",newBest:"नया रिकॉर्ड! 🏆",bestKeep:"सर्वश्रेष्ठ: ",buy:"खरीदो",chosen:"चुना गया",select:"चुनो",upMaxed:"पूर्ण ✓",playerWord:"खिलाड़ी",tierWord:"स्तर",goWord:"शुरू!",modeT:"मोड चुनो",netT1:"मल्टीप्लेयर",netT2:"3 खिलाड़ी तक",csT1:"गोपनीयता",csT2:"",csNext:"आगे ►",completedAll:"सब पूरा! 🏆",lvlDone:"तुमने स्तर पूरा किया"},
+ur:{t1:"نگهبان",t2:"خلا کا",menuDesc:"جہاز کا دفاع کرو… فائر کرو… اور ہر پانچ مرحلو پر ایک دیو ہیکل دشمن کا سامنا کرو۔<br>ہر مرحلہ اگلا مرحلہ کھولتا ہے۔",solo:"عام کھیل 👤",duo:"دوسرے کھلاڑی کے خلاف کھیلو 👥",levels:"🚀 مرحلے",shop:"🛒 دکان",set:"⚙ ترتیبات",back:"واپس",k1:"<b>تیر</b> یا <b>WASD</b> ہر سمت حرکت",k2:"<b>اسپیس</b> یا <b>V</b> فائر",k3:"<b>P</b> روکیں",k4:"موبائل: اسکرین پر چھو کر کھینچیں، یا ترتیبات میں تیر بٹن آن کریں",lvT1:"منتخب کریں",lvT2:"مرحلہ",stT2:"ترتیبات",shT2:"دکان",paT1:"روکا گیا",paT2:"",lblLang:"زبان",lblVolShot:"فائر آواز 🔫",lblVolMusic:"دھن آواز 🎵",lblThemes:"رنگ تھیمز",lblSound:"صوتی اثرات",lblMusic:"موسیقی",lblShake:"اسکرین لرز",lblMobile:"موبائل کنٹرول: کھینچیں / تیر",lblRename:"✏️ جہاز کا نام",tabP1:"کھلاڑی 1",tabP2:"کھلاڑی 2",tabP3:"کھلاڑی 3",tabUps:"⚡ اپ گریڈ",tabShips:"🚀 جہاز",resume:"جاری رکھیں",menu:"مینو",menu2:"مینو",doneT:"شاباش!",next:"اگلا مرحلہ ►",levels2:"مرحلے",levels3:"مرحلے",again:"دوبارہ کوشش",overT:"کھیل ختم",retry:"مرحلہ دہرائیں",lblScore:"سکور",lblGold:"🪙 سونا",lblLevel:"مرحلہ",lblLives:"ڈھال",lblBest:"بہترین",levelWord:"مرحلہ",bossWord:"باس آ رہا ہے!",scoreWord:"سکور",goldWord:"سونا",balance:"بیلنس",newBest:"نیا ریکارڈ! 🏆",bestKeep:"بہترین: ",buy:"خریدیں",chosen:"منتخب",select:"منتخب کریں",upMaxed:"مکمل ✓",playerWord:"کھلاڑی",tierWord:"مرحلہ",goWord:"چلو!",modeT:"موڈ منتخب کریں",netT1:"ملٹی پلیئر",netT2:"3 کھلاڑی تک",csT1:"پرائیویسی",csT2:"",csNext:"آگے ►",completedAll:"سب مکمل! 🏆",lvlDone:"آپ نے مرحلہ مکمل کیا"},
+fa:{t1:"نگهبان",t2:"فضا",menuDesc:"از سفینه دفاع کن… شلیک کن… و هر پنج مرحله با یک هیولای غول‌پیکر روبه‌رو شو.<br>هر مرحله مرحله بعد را باز می‌کند.",solo:"بازی عادی 👤",duo:"بازی در برابر حریف 👥",levels:"🚀 مرحله‌ها",shop:"🛒 فروشگاه",set:"⚙ تنظیمات",back:"بازگشت",k1:"<b>جهت‌ها</b> یا <b>WASD</b> حرکت در همه جهت‌ها",k2:"<b>Space</b> یا <b>V</b> شلیک",k3:"<b>P</b> توقف",k4:"موبایل: روی صفحه لمس و کشیدن، یا دکمه‌های جهت را در تنظیمات روشن کن",lvT1:"انتخاب",lvT2:"مرحله",stT2:"تنظیمات",shT2:"فروشگاه",paT1:"متوقف",paT2:"",lblLang:"زبان",lblVolShot:"صدای شلیک 🔫",lblVolMusic:"صدای ملودی 🎵",lblThemes:"تم‌های رنگی",lblSound:"افکت‌های صوتی",lblMusic:"موسیقی",lblShake:"لرزش صفحه",lblMobile:"کنترل موبایل: کشیدن / جهت‌ها",lblRename:"✏️ نام سفینه",tabP1:"بازیکن ۱",tabP2:"بازیکن ۲",tabP3:"بازیکن ۳",tabUps:"⚡ ارتقاها",tabShips:"🚀 سفینه‌ها",resume:"ادامه",menu:"منو",menu2:"منو",doneT:"آفرین!",next:"مرحله بعد ►",levels2:"مرحله‌ها",levels3:"مرحله‌ها",again:"تلاش دوباره",overT:"بازی تمام شد",retry:"تکرار مرحله",lblScore:"امتیاز",lblGold:"🪙 طلا",lblLevel:"مرحله",lblLives:"سپرها",lblBest:"بهترین",levelWord:"مرحله",bossWord:"باس در راه است!",scoreWord:"امتیاز",goldWord:"طلا",balance:"موجودی",newBest:"رکورد جدید! 🏆",bestKeep:"بهترین: ",buy:"خرید",chosen:"انتخاب‌شده",select:"انتخاب",upMaxed:"کامل ✓",playerWord:"بازیکن",tierWord:"مرحله",goWord:"برو!",modeT:"یک حالت انتخاب کن",netT1:"چندنفره",netT2:"تا ۳ بازیکن",csT1:"حریم خصوصی",csT2:"",csNext:"بعدی ►",completedAll:"همه تمام شد! 🏆",lvlDone:"مرحله را کامل کردی"},
+nl:{t1:"Wachter",t2:"van de Ruimte",menuDesc:"Verdedig het schip… schiet… en sta elke vijf levels tegen een reusachtig monster.<br>Elk level ontgrendelt het volgende.",solo:"Normaal spelen 👤",duo:"Tegen een ander spelen 👥",levels:"🚀 Levels",shop:"🛒 Winkel",set:"⚙ Instellingen",back:"Terug",k1:"<b>Pijlen</b> of <b>WASD</b> bewegen in alle richtingen",k2:"<b>Spatie</b> of <b>V</b> om te schieten",k3:"<b>P</b> pauze",k4:"Mobiel: raak het scherm aan en sleep, of zet de pijlknoppen aan in de instellingen",lvT1:"Kies",lvT2:"Level",stT2:"Instellingen",shT2:"Winkel",paT1:"Gepauzeerd",paT2:"",lblLang:"Taal",lblVolShot:"Schotvolume 🔫",lblVolMusic:"Melodievolume 🎵",lblThemes:"Kleurenthema's",lblSound:"Geluidseffecten",lblMusic:"Muziek",lblShake:"Schermtrilling",lblMobile:"Mobiele bediening: slepen / pijlen",lblRename:"✏️ Naam van het schip",tabP1:"Speler 1",tabP2:"Speler 2",tabP3:"Speler 3",tabUps:"⚡ Upgrades",tabShips:"🚀 Schepen",resume:"Doorgaan",menu:"Menu",menu2:"Menu",doneT:"Goed gedaan!",next:"Volgende level ►",levels2:"Levels",levels3:"Levels",again:"Opnieuw",overT:"Game over",retry:"Level opnieuw",lblScore:"Punten",lblGold:"🪙 Goud",lblLevel:"Level",lblLives:"Schilden",lblBest:"Record",levelWord:"Level",bossWord:"BOSS KOMT ERAAN!",scoreWord:"Punten",goldWord:"Goud",balance:"Saldo",newBest:"Nieuw record! 🏆",bestKeep:"Record: ",buy:"Kopen",chosen:"Gekozen",select:"Kiezen",upMaxed:"Max ✓",playerWord:"Speler",tierWord:"Lv",goWord:"Ga!",modeT:"Kies een modus",netT1:"Meerdere spelers",netT2:"tot 3 spelers",csT1:"Privacy",csT2:"",csNext:"Volgende ►",completedAll:"Alles klaar! 🏆",lvlDone:"Level voltooid"},
+bn:{t1:"রক্ষক",t2:"মহাকাশের",menuDesc:"জাহাজ রক্ষা করো… গুলি করো… এবং প্রতি পাঁচ স্তরে এক বিশাল দানবের মুখোমুখি হও।<br>প্রতিটি স্তর পরেরটি খুলে দেয়।",solo:"সাধারণ খেলা 👤",duo:"অন্য খেলোয়াড়ের বিরুদ্ধে খেলো 👥",levels:"🚀 স্তর",shop:"🛒 দোকান",set:"⚙ সেটিংস",back:"ফিরে যান",k1:"<b>তীর</b> বা <b>WASD</b> সব দিকে চলাচল",k2:"<b>স্পেস</b> বা <b>V</b> গুলি",k3:"<b>P</b> বিরতি",k4:"মোবাইল: স্ক্রিনে ছুঁয়ে টানো, বা সেটিংসে তীর বোতাম চালু করো",lvT1:"বেছে নাও",lvT2:"স্তর",stT2:"সেটিংস",shT2:"দোকান",paT1:"বিরতি",paT2:"",lblLang:"ভাষা",lblVolShot:"গুলির শবদ 🔫",lblVolMusic:"সুরের শবদ 🎵",lblThemes:"রঙের থিম",lblSound:"শব্দ প্রভাব",lblMusic:"সঙ্গীত",lblShake:"স্ক্রিন কাঁপন",lblMobile:"মোবাইল নিয়ন্ত্রণ: টানো / তীর",lblRename:"✏️ জাহাজের নাম",tabP1:"খেলোয়াড় ১",tabP2:"খেলোয়াড় ২",tabP3:"খেলোয়াড় ৩",tabUps:"⚡ আপগ্রেড",tabShips:"🚀 জাহাজ",resume:"চালিয়ে যান",menu:"মেনু",menu2:"মেনু",doneT:"দারুণ!",next:"পরের স্তর ►",levels2:"স্তর",levels3:"স্তর",again:"আবার চেষ্টা",overT:"খেলা শেষ",retry:"স্তর আবার খেলো",lblScore:"পয়েন্ট",lblGold:"🪙 সোনা",lblLevel:"স্তর",lblLives:"ঢাল",lblBest:"সেরা",levelWord:"স্তর",bossWord:"বস আসছে!",scoreWord:"পয়েন্ট",goldWord:"সোনা",balance:"ব্যালেন্স",newBest:"নতুন রেকর্ড! 🏆",bestKeep:"সেরা: ",buy:"কিনো",chosen:"নির্বাচিত",select:"বেছে নাও",upMaxed:"সম্পূর্ণ ✓",playerWord:"খেলোয়াড়",tierWord:"স্তর",goWord:"শুরু!",modeT:"মোড বেছে নাও",netT1:"মাল্টিপ্লেয়ার",netT2:"৩ জন পর্যন্ত",csT1:"গোপনীয়তা",csT2:"",csNext:"পরবর্তী ►",completedAll:"সব সম্পূর্ণ! 🏆",lvlDone:"তুমি স্তর সম্পূর্ণ করেছ"},
+ms:{t1:"Penjaga",t2:"Angkasa",solo:"Main biasa 👤",levels:"🚀 Peringkat",shop:"🛒 Kedai",set:"⚙ Tetapan",back:"Kembali",resume:"Sambung",menu:"Menu",next:"Peringkat seterusnya ►",retry:"Ulang peringkat",overT:"Permainan tamat",doneT:"Bagus!",lblScore:"Skor",lblLevel:"Peringkat",lblLang:"Bahasa",levelWord:"Peringkat",buy:"Beli"},
+th:{t1:"ผู้พิทักษ์",t2:"อวกาศ",solo:"เล่นปกติ 👤",levels:"🚀 ด่าน",shop:"🛒 ร้านค้า",set:"⚙ ตั้งค่า",back:"กลับ",resume:"เล่นต่อ",menu:"เมนู",next:"ด่านถัดไป ►",retry:"เล่นด่านซ้ำ",overT:"จบเกม",doneT:"เก่งมาก!",lblScore:"คะแนน",lblLevel:"ด่าน",lblLang:"ภาษา",levelWord:"ด่าน",buy:"ซื้อ"},
+vi:{t1:"Người Gác",t2:"Vũ Trụ",solo:"Chơi thường 👤",levels:"🚀 Cấp độ",shop:"🛒 Cửa hàng",set:"⚙ Cài đặt",back:"Quay lại",resume:"Tiếp tục",menu:"Menu",next:"Cấp tiếp theo ►",retry:"Chơi lại cấp",overT:"Kết thúc trò chơi",doneT:"Giỏi lắm!",lblScore:"Điểm",lblLevel:"Cấp",lblLang:"Ngôn ngữ",levelWord:"Cấp",buy:"Mua"},
+fil:{t1:"Tagapagtanggol",t2:"ng Kalawakan",solo:"Normal na laro 👤",levels:"🚀 Antas",shop:"🛒 Tindahan",set:"⚙ Mga Setting",back:"Bumalik",resume:"Ituloy",menu:"Menu",next:"Susunod na antas ►",retry:"Ulitin ang antas",overT:"Tapos na ang laro",doneT:"Galing!",lblScore:"Puntos",lblLevel:"Antas",lblLang:"Wika",levelWord:"Antas",buy:"Bumili"},
+pl:{t1:"Strażnik",t2:"Kosmosu",solo:"Zwykła gra 👤",levels:"🚀 Poziomy",shop:"🛒 Sklep",set:"⚙ Ustawienia",back:"Wróć",resume:"Kontynuuj",menu:"Menu",next:"Następny poziom ►",retry:"Powtórz poziom",overT:"Koniec gry",doneT:"Świetnie!",lblScore:"Punkty",lblLevel:"Poziom",lblLang:"Język",levelWord:"Poziom",buy:"Kup"},
+uk:{t1:"Вартовий",t2:"Космосу",solo:"Звичайна гра 👤",levels:"🚀 Рівні",shop:"🛒 Крамниця",set:"⚙ Налаштування",back:"Назад",resume:"Продовжити",menu:"Меню",next:"Наступний рівень ►",retry:"Повторити рівень",overT:"Гру завершено",doneT:"Молодець!",lblScore:"Очки",lblLevel:"Рівень",lblLang:"Мова",levelWord:"Рівень",buy:"Купити"},
+sv:{t1:"Väktare",t2:"i Rymden",solo:"Spela normalt 👤",levels:"🚀 Nivåer",shop:"🛒 Butik",set:"⚙ Inställningar",back:"Tillbaka",resume:"Fortsätt",menu:"Meny",next:"Nästa nivå ►",retry:"Spela nivån igen",overT:"Spelet är slut",doneT:"Bra gjort!",lblScore:"Poäng",lblLevel:"Nivå",lblLang:"Språk",levelWord:"Nivå",buy:"Köp"},
+no:{t1:"Vokter",t2:"i Rommet",solo:"Spill normalt 👤",levels:"🚀 Nivåer",shop:"🛒 Butikk",set:"⚙ Innstillinger",back:"Tilbake",resume:"Fortsett",menu:"Meny",next:"Neste nivå ►",retry:"Spill nivået igjen",overT:"Spillet er over",doneT:"Bra jobbet!",lblScore:"Poeng",lblLevel:"Nivå",lblLang:"Språk",levelWord:"Nivå",buy:"Kjøp"},
+da:{t1:"Vogter",t2:"i Rummet",solo:"Spil normalt 👤",levels:"🚀 Niveauer",shop:"🛒 Butik",set:"⚙ Indstillinger",back:"Tilbage",resume:"Fortsæt",menu:"Menu",next:"Næste niveau ►",retry:"Spil niveauet igen",overT:"Spillet er slut",doneT:"Godt klaret!",lblScore:"Point",lblLevel:"Niveau",lblLang:"Sprog",levelWord:"Niveau",buy:"Køb"},
+fi:{t1:"Vartija",t2:"Avaruuden",solo:"Pelaa normaalisti 👤",levels:"🚀 Tasot",shop:"🛒 Kauppa",set:"⚙ Asetukset",back:"Takaisin",resume:"Jatka",menu:"Valikko",next:"Seuraava taso ►",retry:"Toista taso",overT:"Peli ohi",doneT:"Hienoa!",lblScore:"Pisteet",lblLevel:"Taso",lblLang:"Kieli",levelWord:"Taso",buy:"Osta"},
+is:{t1:"Vörður",t2:"geimsins",solo:"Spila venjulega 👤",levels:"🚀 Stig",shop:"🛒 Búð",set:"⚙ Stillingar",back:"Til baka",resume:"Halda áfram",menu:"Valmynd",next:"Næsta stig ►",retry:"Spila stigið aftur",overT:"Leik lokið",doneT:"Frábært!",lblScore:"Stig",lblLevel:"Stig",lblLang:"Tungumál",levelWord:"Stig",buy:"Kaupa"},
+el:{t1:"Φρουρός",t2:"του Διαστήματος",solo:"Κανονικό παιχνίδι 👤",levels:"🚀 Επίπεδα",shop:"🛒 Κατάστημα",set:"⚙ Ρυθμίσεις",back:"Πίσω",resume:"Συνέχεια",menu:"Μενού",next:"Επόμενο επίπεδο ►",retry:"Επανάληψη επιπέδου",overT:"Τέλος παιχνιδιού",doneT:"Μπράβο!",lblScore:"Πόντοι",lblLevel:"Επίπεδο",lblLang:"Γλώσσα",levelWord:"Επίπεδο",buy:"Αγορά"},
+he:{t1:"שומר",t2:"החלל",solo:"משחק רגיל 👤",levels:"🚀 שלבים",shop:"🛒 חנות",set:"⚙ הגדרות",back:"חזור",resume:"המשך",menu:"תפריט",next:"השלב הבא ►",retry:"נסה את השלב שוב",overT:"המשחק נגמר",doneT:"כל הכבוד!",lblScore:"ניקוד",lblLevel:"שלב",lblLang:"שפה",levelWord:"שלב",buy:"קנה"},
+hu:{t1:"Őrző",t2:"az űrben",solo:"Normál játék 👤",levels:"🚀 Szintek",shop:"🛒 Bolt",set:"⚙ Beállítások",back:"Vissza",resume:"Folytatás",menu:"Menü",next:"Következő szint ►",retry:"Szint újra",overT:"Játék vége",doneT:"Szép munka!",lblScore:"Pontok",lblLevel:"Szint",lblLang:"Nyelv",levelWord:"Szint",buy:"Vásárlás"},
+cs:{t1:"Strážce",t2:"vesmíru",solo:"Normální hra 👤",levels:"🚀 Úrovně",shop:"🛒 Obchod",set:"⚙ Nastavení",back:"Zpět",resume:"Pokračovat",menu:"Menu",next:"Další úroveň ►",retry:"Znovu úroveň",overT:"Konec hry",doneT:"Skvěle!",lblScore:"Body",lblLevel:"Úroveň",lblLang:"Jazyk",levelWord:"Úroveň",buy:"Koupit"},
+sk:{t1:"Strážca",t2:"vesmíru",solo:"Normálna hra 👤",levels:"🚀 Úrovne",shop:"🛒 Obchod",set:"⚙ Nastavenia",back:"Späť",resume:"Pokračovať",menu:"Menu",next:"Ďalšia úroveň ►",retry:"Zopakovať úroveň",overT:"Koniec hry",doneT:"Výborne!",lblScore:"Body",lblLevel:"Úroveň",lblLang:"Jazyk",levelWord:"Úroveň",buy:"Kúpiť"},
+ro:{t1:"Străjer",t2:"Spațiului",solo:"Joacă normală 👤",levels:"🚀 Niveluri",shop:"🛒 Magazin",set:"⚙ Setări",back:"Înapoi",resume:"Continuă",menu:"Meniu",next:"Nivelul următor ►",retry:"Reia nivelul",overT:"Jocul s-a terminat",doneT:"Bravo!",lblScore:"Puncte",lblLevel:"Nivel",lblLang:"Limbă",levelWord:"Nivel",buy:"Cumpără"},
+bg:{t1:"Пазител",t2:"на Космоса",solo:"Нормална игра 👤",levels:"🚀 Нива",shop:"🛒 Магазин",set:"⚙ Настройки",back:"Назад",resume:"Продължи",menu:"Меню",next:"Следващо ниво ►",retry:"Повтори нивото",overT:"Край на играта",doneT:"Браво!",lblScore:"Точки",lblLevel:"Ниво",lblLang:"Език",levelWord:"Ниво",buy:"Купи"},
+hr:{t1:"Čuvar",t2:"svemira",solo:"Normalna igra 👤",levels:"🚀 Razine",shop:"🛒 Trgovina",set:"⚙ Postavke",back:"Natrag",resume:"Nastavi",menu:"Izbornik",next:"Sljedeća razina ►",retry:"Ponovi razinu",overT:"Kraj igre",doneT:"Bravo!",lblScore:"Bodovi",lblLevel:"Razina",lblLang:"Jezik",levelWord:"Razina",buy:"Kupi"},
+sr:{t1:"Чувар",t2:"космоса",solo:"Нормална игра 👤",levels:"🚀 Нивои",shop:"🛒 Продавница",set:"⚙ Подешавања",back:"Назад",resume:"Настави",menu:"Мени",next:"Следећи ниво ►",retry:"Понови ниво",overT:"Крај игре",doneT:"Браво!",lblScore:"Поени",lblLevel:"Ниво",lblLang:"Језик",levelWord:"Ниво",buy:"Купи"},
+sl:{t1:"Čuvaj",t2:"vesolja",solo:"Navadna igra 👤",levels:"🚀 Ravni",shop:"🛒 Trgovina",set:"⚙ Nastavitve",back:"Nazaj",resume:"Nadaljuj",menu:"Meni",next:"Naslednja raven ►",retry:"Ponovi raven",overT:"Konec igre",doneT:"Bravo!",lblScore:"Točke",lblLevel:"Raven",lblLang:"Jezik",levelWord:"Raven",buy:"Kupi"},
+bs:{t1:"Čuvar",t2:"svemira",solo:"Normalna igra 👤",levels:"🚀 Nivoi",shop:"🛒 Prodavnica",set:"⚙ Postavke",back:"Nazad",resume:"Nastavi",menu:"Meni",next:"Sljedeći nivo ►",retry:"Ponovi nivo",overT:"Kraj igre",doneT:"Bravo!",lblScore:"Bodovi",lblLevel:"Nivo",lblLang:"Jezik",levelWord:"Nivo",buy:"Kupi"},
+mk:{t1:"Чувар",t2:"на космосот",solo:"Нормална игра 👤",levels:"🚀 Нивоа",shop:"🛒 Продавница",set:"⚙ Поставки",back:"Назад",resume:"Продолжи",menu:"Мени",next:"Следно ниво ►",retry:"Повтори ниво",overT:"Крај на играта",doneT:"Браво!",lblScore:"Поени",lblLevel:"Ниво",lblLang:"Јазик",levelWord:"Ниво",buy:"Купи"},
+sq:{t1:"Rroguardi",t2:"i Hapësirës",solo:"Luaj normal 👤",levels:"🚀 Nivelet",shop:"🛒 Dyqani",set:"⚙ Cilësimet",back:"Kthehu",resume:"Vazhdo",menu:"Menu",next:"Niveli tjetër ►",retry:"Përsërit nivelin",overT:"Loja përfundoi",doneT:"Shumë mirë!",lblScore:"Pikë",lblLevel:"Niveli",lblLang:"Gjuha",levelWord:"Niveli",buy:"Bli"},
+lt:{t1:"Sargas",t2:"kosmoso",solo:"Įprastas žaidimas 👤",levels:"🚀 Lygiai",shop:"🛒 Parduotuvė",set:"⚙ Nustatymai",back:"Atgal",resume:"Tęsti",menu:"Meniu",next:"Kitas lygis ►",retry:"Pakartoti lygį",overT:"Žaidimas baigtas",doneT:"Puiku!",lblScore:"Taškai",lblLevel:"Lygis",lblLang:"Kalba",levelWord:"Lygis",buy:"Pirkti"},
+lv:{t1:"Sargs",t2:"kosmosā",solo:"Parastā spēle 👤",levels:"🚀 Līmeņi",shop:"🛒 Veikals",set:"⚙ Iestatījumi",back:"Atpakaļ",resume:"Turpināt",menu:"Izvēlne",next:"Nākamais līmenis ►",retry:"Atkārtot līmeni",overT:"Spēle beigusies",doneT:"Labi darīts!",lblScore:"Punkti",lblLevel:"Līmenis",lblLang:"Valoda",levelWord:"Līmenis",buy:"Pirkt"},
+et:{t1:"Kaitsja",t2:"kosmoses",solo:"Tavaline mäng 👤",levels:"🚀 Tasemed",shop:"🛒 Pood",set:"⚙ Seaded",back:"Tagasi",resume:"Jätka",menu:"Menüü",next:"Järgmine tase ►",retry:"Korda taset",overT:"Mäng läbi",doneT:"Hästi tehtud!",lblScore:"Punktid",lblLevel:"Tase",lblLang:"Keel",levelWord:"Tase",buy:"Osta"},
+ka:{t1:"მცველი",t2:"კოსმოსის",solo:"ჩვეულებრივი თამაში 👤",levels:"🚀 დონეები",shop:"🛒 მაღაზია",set:"⚙ პარამეტრები",back:"უკან",resume:"გაგრძელება",menu:"მენიუ",next:"შემდეგი დონე ►",retry:"დონის გამეორება",overT:"თამაში დასრულდა",doneT:"მშვენიერია!",lblScore:"ქულები",lblLevel:"დონე",lblLang:"ენა",levelWord:"დონე",buy:"ყიდვა"},
+hy:{t1:"Պահապան",t2:"տիեզերքի",solo:"Սովորական խաղ 👤",levels:"🚀 Մակարդակներ",shop:"🛒 Խանութ",set:"⚙ Կարգավորումներ",back:"Հետ",resume:"Շարունակել",menu:"Մենյու",next:"Հաջորդ մակարդակ ►",retry:"Կրկնել մակարդակը",overT:"Խաղն ավարտվեց",doneT:"Հիանալի!",lblScore:"Միավորներ",lblLevel:"Մակարդակ",lblLang:"Լեզու",levelWord:"Մակարդակ",buy:"Գնել"},
+az:{t1:"Gözətçi",t2:"Kosmosun",solo:"Normal oyun 👤",levels:"🚀 Səviyyələr",shop:"🛒 Mağaza",set:"⚙ Parametrlər",back:"Geri",resume:"Davam et",menu:"Menyu",next:"Növbəti səviyyə ►",retry:"Səviyyəni təkrarla",overT:"Oyun bitdi",doneT:"Əla!",lblScore:"Xal",lblLevel:"Səviyyə",lblLang:"Dil",levelWord:"Səviyyə",buy:"Al"},
+kk:{t1:"Қорғаушы",t2:"ғарыштың",solo:"Қарапайым ойын 👤",levels:"🚀 Деңгейлер",shop:"🛒 Дүкен",set:"⚙ Параметрлер",back:"Артқа",resume:"Жалғастыру",menu:"Мәзір",next:"Келесі деңгей ►",retry:"Деңгейді қайталау",overT:"Ойын аяқталды",doneT:"Жарайсың!",lblScore:"Ұпай",lblLevel:"Деңгей",lblLang:"Тіл",levelWord:"Деңгей",buy:"Сатып алу"},
+ky:{t1:"Күзөтчү",t2:"космостун",solo:"Жөнөкөй оюн 👤",levels:"🚀 Деңгээлдер",shop:"🛒 Дүкөн",set:"⚙ Жөндөөлөр",back:"Артка",resume:"Улантуу",menu:"Меню",next:"Кийинки деңгээл ►",retry:"Деңгээлди кайталоо",overT:"Оюн бүттү",doneT:"Жакшы!",lblScore:"Упай",lblLevel:"Деңгээл",lblLang:"Тил",levelWord:"Деңгээл",buy:"Сатып алуу"},
+uz:{t1:"Qo'riqchi",t2:"kosmosning",solo:"Oddiy o'yin 👤",levels:"🚀 Bosqichlar",shop:"🛒 Do'kon",set:"⚙ Sozlamalar",back:"Orqaga",resume:"Davom etish",menu:"Menyu",next:"Keyingi bosqich ►",retry:"Bosqichni takrorlash",overT:"O'yin tugadi",doneT:"Ajoyib!",lblScore:"Ball",lblLevel:"Bosqich",lblLang:"Til",levelWord:"Bosqich",buy:"Sotib olish"},
+tk:{t1:"Goragçy",t2:"kosmosuň",solo:"Adaty oýun 👤",levels:"🚀 Derejeler",shop:"🛒 Dükan",set:"⚙ Sazlamalar",back:"Yza",resume:"Dowam et",menu:"Menýu",next:"Indiki dereje ►",retry:"Derejany gaýtala",overT:"Oýun gutardy",doneT:"Ökde!",lblScore:"Ok",lblLevel:"Dereje",lblLang:"Dil",levelWord:"Dereje",buy:"Satyn al"},
+tg:{t1:"Ҳофиз",t2:"кайҳон",solo:"Бозии оддӣ 👤",levels:"🚀 Сатҳҳо",shop:"🛒 Дӯкон",set:"⚙ Танзимот",back:"Бозгашт",resume:"Идома",menu:"Меню",next:"Сатҳи оянда ►",retry:"Такрори сатҳ",overT:"Бозӣ тамом шуд",doneT:"Офарин!",lblScore:"Хол",lblLevel:"Сатҳ",lblLang:"Забон",levelWord:"Сатҳ",buy:"Харидан"},
+ps:{t1:"ساتونکی",t2:"د فضا",solo:"عادي لوبه 👤",levels:"🚀 مرحلې",shop:"🛒 پلورنځی",set:"⚙ امستندوه",back:"بیرته",resume:"دوام",menu:"مینو",next:"بله مرحله ►",retry:"مرحله بیا",overT:"لوبه پای ته ورسېده",doneT:"ښه!",lblScore:"نمرې",lblLevel:"مرحله",lblLang:"ژبه",levelWord:"مرحله",buy:"اخیستل"},
+ku:{t1:"Parêzvan",t2:"ya Feza",solo:"Lîstina normal 👤",levels:"🚀 Ast",shop:"🛒 Dikan",set:"⚙ Mîheng",back:"Vegere",resume:"Bidomîne",menu:"Menu",next:"Asta pêş ►",retry:"Asta duble bike",overT:"Lîstik qediya",doneT:"Baş e!",lblScore:"Xal",lblLevel:"Ast",lblLang:"Ziman",levelWord:"Ast",buy:"Bikire"},
+ckb:{t1:"پاسەوان",t2:"ی بۆشایی",solo:"یاری ئاسایی 👤",levels:"🚀 قۆناغەکان",shop:"🛒 دوکان",set:"⚙ ڕێکخستنەکان",back:"گەڕانەوە",resume:"بەردەوامبە",menu:"مێنیو",next:"قۆناغی داهاتوو ►",retry:"قۆناغەکە دووبارە",overT:"یاری کۆتایی هات",doneT:"زۆر باش!",lblScore:"خاڵ",lblLevel:"قۆناغ",lblLang:"زمان",levelWord:"قۆناغ",buy:"بکڕە"},
+sd:{t1:"محافظ",t2:"خلا جو",solo:"عام کيڏ 👤",levels:"🚀 مرحلا",shop:"🛒 دڪان",set:"⚙ سيٽنگون",back:"واپس",resume:"جاري رکھو",menu:"مينو",next:"ايندو مرحلو ►",retry:"مرحلو ٻيهر",overT:"کيل ختم",doneT:"شاباش!",lblScore:"اسڪور",lblLevel:"مرحلو",lblLang:"ٻولي",levelWord:"مرحلو",buy:"خريد"},
+pa:{t1:"ਰਖੇਆਕ",t2:"ਪੁਲਾੜ ਦਾ",solo:"ਆਮ ਖੇਡ 👤",levels:"🚀 ਪੱਧਰ",shop:"🛒 ਦੁਕਾਨ",set:"⚙ ਸੈਟਿੰਗਾਂ",back:"ਵਾਪਸ",resume:"ਜਾਰੀ ਰੱਖੋ",menu:"ਮੇਨੂ",next:"ਅਗਲਾ ਪੱਧਰ ►",retry:"ਪੱਧਰ ਦੁਬਾਰਾ",overT:"ਖੇਡ ਖਤਮ",doneT:"ਸ਼ਾਬਾਸ਼!",lblScore:"ਅੰਕ",lblLevel:"ਪੱਧਰ",lblLang:"ਭਾਸ਼ਾ",levelWord:"ਪੱਧਰ",buy:"ਖਰੀਦੋ"},
+gu:{t1:"રક્ષક",t2:"અવકાશનું",solo:"સામાન્ય રમત 👤",levels:"🚀 સ્તરો",shop:"🛒 દુકાન",set:"⚙ સેટિંગ્સ",back:"પાછળ",resume:"ચાલુ રાખો",menu:"મેનૂ",next:"આગલું સ્તર ►",retry:"સ્તર ફરી",overT:"રમત સમાપ્ત",doneT:"સરસ!",lblScore:"પોઇન્ટ",lblLevel:"સ્તર",lblLang:"ભાષા",levelWord:"સ્તર",buy:"ખરીદો"},
+mr:{t1:"रक्षक",t2:"अवकाशाचा",solo:"सामान्य खेळ 👤",levels:"🚀 स्तर",shop:"🛒 दुकान",set:"⚙ सेटिंग्ज",back:"मागे",resume:"सुरू ठेवा",menu:"मेनू",next:"पुढील स्तर ►",retry:"स्तर पुन्हा",overT:"खेळ संपला",doneT:"छान!",lblScore:"गुण",lblLevel:"स्तर",lblLang:"भाषा",levelWord:"स्तर",buy:"विकत घ्या"},
+ta:{t1:"காவலர்",t2:"விண்வெளியின்",solo:"சாதாரண விளையாட்டு 👤",levels:"🚀 நிலைகள்",shop:"🛒 கடை",set:"⚙ அமைப்புகள்",back:"பின்",resume:"தொடரவும்",menu:"மெனு",next:"அடுத்த நிலை ►",retry:"நிலையை மீண்டும்",overT:"விளையாட்டு முடிந்தது",doneT:"நன்று!",lblScore:"புள்ளிகள்",lblLevel:"நிலை",lblLang:"மொழி",levelWord:"நிலை",buy:"வாங்கு"},
+te:{t1:"రక్షకుడు",t2:"అంతరిక్షం",solo:"సాధారణ ఆట 👤",levels:"🚀 స్థాయిలు",shop:"🛒 దుకాణం",set:"⚙ సెట్టింగ్‌లు",back:"వెనుకకు",resume:"కొనసాగించు",menu:"మెనూ",next:"తర్వాతి స్థాయి ►",retry:"స్థాయిని మళ్లీ",overT:"ఆట ముగిసింది",doneT:"బాగుంది!",lblScore:"పాయింట్లు",lblLevel:"స్థాయి",lblLang:"భాష",levelWord:"స్థాయి",buy:"కొనుగోలు"},
+kn:{t1:"ರಕ್ಷಕ",t2:"ಅಂತರಿಕ್ಷದ",solo:"ಸಾಮಾನ್ಯ ಆಟ 👤",levels:"🚀 ಹಂತಗಳು",shop:"🛒 ಅಂಗಡಿ",set:"⚙ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",back:"ಹಿಂದೆ",resume:"ಮುಂದುವರಿಸಿ",menu:"ಮೆನು",next:"ಮುಂದಿನ ಹಂತ ►",retry:"ಹಂತ ಪುನಃ",overT:"ಆಟ ಮುಗಿಯಿತು",doneT:"ಚೆನ್ನಾಗಿದೆ!",lblScore:"ಅಂಕ",lblLevel:"ಹಂತ",lblLang:"ಭಾಷೆ",levelWord:"ಹಂತ",buy:"ಖರೀದಿಸಿ"},
+ml:{t1:"കാവൽക്കാരൻ",t2:"ബഹിരാകാശത്തിന്റെ",solo:"സാധാരണ കളി 👤",levels:"🚀 ഘട്ടങ്ങൾ",shop:"🛒 കട",set:"⚙ ക്രമീകരണങ്ങൾ",back:"തിരികെ",resume:"തുടരുക",menu:"മെനു",next:"അടുത്ത ഘട്ടം ►",retry:"ഘട്ടം വീണ്ടും",overT:"കളി അവസാനിച്ചു",doneT:"നന്നായി!",lblScore:"പോയിന്റ്",lblLevel:"ഘട്ടം",lblLang:"ഭാഷ",levelWord:"ഘട്ടം",buy:"വാങ്ങുക"},
+si:{t1:"ආරක්ෂක",t2:"අභ්‍යවකාශයේ",solo:"සාමාන්‍ය ක්‍රීඩාව 👤",levels:"🚀 මට්ටම්",shop:"🛒 වෙළඳසැල",set:"⚙ සැකසුම්",back:"ආපසු",resume:"දිගටම",menu:"මෙනුව",next:"ඊළඟ මට්ටම ►",retry:"මට්ටම නැවත",overT:"ක්‍රීඩාව අවසන්",doneT:"නියමයි!",lblScore:"ලකුණු",lblLevel:"මට්ටම",lblLang:"භාෂාව",levelWord:"මට්ටම",buy:"මිලදී ගන්න"},
+ne:{t1:"रक्षक",t2:"अन्तरिक्षको",solo:"सामान्य खेल 👤",levels:"🚀 स्तरहरू",shop:"🛒 पसल",set:"⚙ सेटिङहरू",back:"पछाडि",resume:"जारी राख्नुहोस्",menu:"मेनु",next:"अर्को स्तर ►",retry:"स्तर दोहोर्याउनुहोस्",overT:"खेल समाप्त",doneT:"धन्यवाद!",lblScore:"अंक",lblLevel:"स्तर",lblLang:"भाषा",levelWord:"स्तर",buy:"किन्नुहोस्"},
+my:{t1:"စောင့်ရှောက်သူ",t2:"အာကာသ",solo:"ပုံမှန်ကစား 👤",levels:"🚀 အဆင့်များ",shop:"🛒 ဆိုင်",set:"⚙ ဆက်တင်များ",back:"နောက်သို့",resume:"ဆက်လက်",menu:"မီနူး",next:"နောက်အဆင့် ►",retry:"အဆင့် ပြန်ကစား",overT:"ဂိမ်းပြီးပါပြီ",doneT:"ကောင်းသည်!",lblScore:"အမှတ်",lblLevel:"အဆင့်",lblLang:"ဘာသာ",levelWord:"အဆင့်",buy:"ဝယ်"},
+km:{t1:"អ្នកយាម",t2:"លំហ",solo:"លេងធម្មតា 👤",levels:"🚀 កម្រិត",shop:"🛒 ហាង",set:"⚙ ការកំណត់",back:"ត្រឡប់ក្រោយ",resume:"បន្ត",menu:"ម៉ឺនុយ",next:"កម្រិតបន្ទាប់ ►",retry:"លេងកម្រិតម្តងទៀត",overT:"ល្បែងបានបញ្ចប់",doneT:"ពិតជាអស្ចារ្យ!",lblScore:"ពិន្ទុ",lblLevel:"កម្រិត",lblLang:"ភាសា",levelWord:"កម្រិត",buy:"ទិញ"},
+lo:{t1:"ຜູ້ປົກປ້ອງ",t2:"ອະວະກາດ",solo:"ຫຼິ້ນປົກກະຕິ 👤",levels:"🚀 ລະດັບ",shop:"🛒 ຮ້ານ",set:"⚙ ການຕັ້ງຄ່າ",back:"ກັບຄືນ",resume:"ສືບຕໍ່",menu:"ເມນູ",next:"ລະດັບຕໍ່ໄປ ►",retry:"ຫຼິ້ນລະດັບຄືນ",overT:"ຈົບເກມ",doneT:"ເກັ່ງ!",lblScore:"ຄະແນນ",lblLevel:"ລະດັບ",lblLang:"ພາສາ",levelWord:"ລະດັບ",buy:"ຊື້"},
+mn:{t1:"Хамгаалагч",t2:"сансрын",solo:"Энгийн тоглоом 👤",levels:"🚀 Түвшин",shop:"🛒 Дэлгүүр",set:"⚙ Тохиргоо",back:"Буцах",resume:"Үргэлжлүүлэх",menu:"Цэс",next:"Дараагийн түвшин ►",retry:"Түвшинг давтах",overT:"Тоглоом дууслаа",doneT:"Маш сайн!",lblScore:"Оноо",lblLevel:"Түвшин",lblLang:"Хэл",levelWord:"Түвшин",buy:"Худалдаж авах"},
+sw:{t1:"Mlinzi",t2:"wa Anga",solo:"Cheza kawaida 👤",levels:"🚀 Viwango",shop:"🛒 Duka",set:"⚙ Mipangilio",back:"Rudi",resume:"Endelea",menu:"Menyu",next:"Kiwango kinachofuata ►",retry:"Rudia kiwango",overT:"Mchezo Uliisha",doneT:"Vizuri!",lblScore:"Alama",lblLevel:"Kiwango",lblLang:"Lugha",levelWord:"Kiwango",buy:"Nunua"},
+am:{t1:"ᰴምጣና",t2:"የህዋ",solo:"መደበኛ ጨዋታ 👤",levels:"🚀 ደረጃዎች",shop:"🛒 መደብ",set:"⚙ ቅንብሮች",back:"ተመለስ",resume:"ቀጥል",menu:"ምናሌ",next:"ቀጣይ ደረጃ ►",retry:"ደረጃውን ድገም",overT:"ጨዋታው አበቃ",doneT:"ጎበዝ!",lblScore:"ነጥቦች",lblLevel:"ደረጃ",lblLang:"ቋንቋ",levelWord:"ደረጃ",buy:"ግዛ"},
+ha:{t1:"Mai Tsaro",t2:"na Sararin Samaniya",solo:"Kusa da wasa 👤",levels:"🚀 Matakan",shop:"🛒 Shagon",set:"⚙ Saituna",back:"Baya",resume:"Ci gaba",menu:"Menu",next:"Mataki na gaba ►",retry:"Mataki sake",overT:"Wasan ya ƙare",doneT:"Madalla!",lblScore:"Maki",lblLevel:"Mataki",lblLang:"Harshe",levelWord:"Mataki",buy:"Sayi"},
+yo:{t1:"Olùṣọ́",t2:"àjọ̀-ọ̀run",solo:"Ẹrọ ojúṣe 👤",levels:"🚀 Àwọn ìpele",shop:"🛒 Ọjà",set:"⚙ Ètò",back:"Padà",resume:"Tẹ̀síwájú",menu:"Àkọọ́lẹ̀",next:"Ìpele tí ó kàn ►",retry:"Tún ìpele ṣe",overT:"Eré tí ó parí",doneT:"Dáadáa!",lblScore:"Àmì",lblLevel:"Ìpele",lblLang:"Èdè",levelWord:"Ìpele",buy:"Ra"},
+ig:{t1:"Onye Nche",t2:"nke Mbara",solo:"Egwuregi ndị 👤",levels:"🚀 Nkewa",shop:"🛒 Ahịa",set:"⚙ Ntọala",back:"Azaghachi",resume:"Nọgide",menu:"Ndepụta",next:"Nkewa ọzọ ►",retry:"Mee nkewa ọzọ",overT:"Egwu kwụsịrị",doneT:"Ọma!",lblScore:"Akpọ",lblLevel:"Nkewa",lblLang:"Asụsụ",levelWord:"Nkewa",buy:"Zụta"},
+zu:{t1:"Umvikeli",t2:"weMkhathini",solo:"Dlala okujwayelekile 👤",levels:"🚀 Izigaba",shop:"🛒 Isitolo",set:"⚙ Izilungiselelo",back:"Emuva",resume:"Qhubeka",menu:"Imenyu",next:"Isigaba esilandelayo ►",retry:"Phinda isigaba",overT:"Umdlalo uphelile",doneT:"Kuhle!",lblScore:"Amaphuzu",lblLevel:"Isigaba",lblLang:"Ulimi",levelWord:"Isigaba",buy:"Thenga"},
+xh:{t1:"Umkhmel",t2:"wemida",solo:"Dlala eqhelekileyo 👤",levels:"🚀 Amabanga",shop:"🛒 Isitolo",set:"⚙ Izicwangciso",back:"Emva",resume:"Qhubeka",menu:"Imenu",next:"Ibanga elilandelayo ►",retry:"Phinda ibanga",overT:"Umdlalo uphelile",doneT:"Kuhle!",lblScore:"Amanqaku",lblLevel:"Ibanga",lblLang:"Ulwazi",levelWord:"Ibanga",buy:"Thenga"},
+af:{t1:"Wagter",t2:"van die Ruimte",solo:"Speel normaal 👤",levels:"🚀 Vlakke",shop:"🛒 Winkel",set:"⚙ Instellings",back:"Terug",resume:"Gaan voort",menu:"Kieslys",next:"Volgende vlak ►",retry:"Herhaal vlak",overT:"Speletjie verby",doneT:"Goed gedoen!",lblScore:"Punte",lblLevel:"Vlak",lblLang:"Taal",levelWord:"Vlak",buy:"Koop"},
+so:{t1:"Ilaaliye",t2:"Hawada",solo:"Cayaar caadi 👤",levels:"🚀 Heerarka",shop:"🛒 Dukaanka",set:"⚙ Dejinta",back:"Dib",resume:"Sii wad",menu:"Liiska",next:"Heerarka xiga ►",retry:"Heerarka dib",overT:"Ciyaarta way dhamaatay",doneT:"Waan fiican!",lblScore:"Dhibco",lblLevel:"Heer",lblLang:"Luqad",levelWord:"Heer",buy:"Iibso"},
+wo:{t1:"Ndoteel",t2:"asamaan",solo:"Tëj 👤",levels:"🚀 Saxal",shop:"🛒 Biro",set:"⚙ Jëfandikoom",back:"Dellu",resume:"Kontine",menu:"Menu",next:"Saxal wi ci topp ►",retry:"Saxal wi nga",overT:"Jëf jottali",doneT:"Baax!",lblScore:"Point",lblLevel:"Saxal",lblLang:"Làkk",levelWord:"Saxal",buy:"Jënd"},
+mg:{t1:"Mpiambina",t2:"ny Habaka",solo:"Lalao tsotra 👤",levels:"🚀 Ambaratong",shop:"🛒 Fivarotana",set:"⚙ Fandrindrana",back:"Miverina",resume:"Manohy",menu:"Menu",next:"Ambaratong manaraka ►",retry:"Avereno ny ambaratong",overT:"Vita ny lalao",doneT:"Tsara!",lblScore:"Isa",lblLevel:"Ambaratong",lblLang:"Fiteny",levelWord:"Ambaratong",buy:"Vidy"},
+be:{t1:"Вартавы",t2:"Космасу",solo:"Звычайная гульня 👤",levels:"🚀 Узроўні",shop:"🛒 Крама",set:"⚙ Налады",back:"Назад",resume:"Працягнуць",menu:"Меню",next:"Наступны ўзровень ►",retry:"Паўтарыць узровень",overT:"Гульня скончана",doneT:"Малайцы!",lblScore:"Ачкі",lblLevel:"Узровень",lblLang:"Мова",levelWord:"Узровень",buy:"Купіць"},
+lb:{t1:"Wiechter",t2:"vum Weltraum",solo:"Normaal spillen 👤",levels:"🚀 Niveaen",shop:"🛒 Geschäft",set:"⚙ Astellungen",back:"Zréck",resume:"Weider",menu:"Menü",next:"Nächst Niveau ►",retry:"Niveau widderhuelen",overT:"Spill eriwwer",doneT:"Gutt gemaach!",lblScore:"Punkten",lblLevel:"Niveau",lblLang:"Sprooch",levelWord:"Niveau",buy:"Kafen"},
+ga:{t1:"Garda",t2:"an Spás",solo:"Imirt gnáth 👤",levels:"🚀 Leibhéil",shop:"🛒 Siopa",set:"⚙ Socruithe",back:"Ar ais",resume:"Lean ar aghaidh",menu:"Roghchlár",next:"An chéad leibhéal eile ►",retry:"Athraigh an leibhéal",overT:"Cluche thart",doneT:"Maith thú!",lblScore:"Pointí",lblLevel:"Leibhéal",lblLang:"Teanga",levelWord:"Leibhéal",buy:"Ceannaigh"},
+cy:{t1:"Gwyliwr",t2:"y Gofod",solo:"Chwarae arferol 👤",levels:"🚀 Lefelau",shop:"🛒 Siop",set:"⚙ Gosodiadau",back:"Yn ôl",resume:"Parhau",menu:"Dewislen",next:"Lefel nesaf ►",retry:"Ailchwarae lefel",overT:"Gêm drosodd",doneT:"Da iawn!",lblScore:"Pwyntiau",lblLevel:"Lefel",lblLang:"Iaith",levelWord:"Lefel",buy:"Prynu"},
+gd:{t1:"Gleoc",t2:"an Fhànas",solo:"Cluich àbhaisteach 👤",levels:"🚀 Ìrean",shop:"🛒 Bùth",set:"⚙ Roghainnean",back:"Air ais",resume:"Lean air adhart",menu:"Clàr-taice",next:"An ìre ath ►",retry:"Ìre ath-rùraich",overT:"Geama thairis",doneT:"Gu math!",lblScore:"Puingean",lblLevel:"Ìre",lblLang:"Cànan",levelWord:"Ìre",buy:"Ceannaich"},
+br:{t1:"Gward",t2:"an Egor",solo:"C'hoari ordinal 👤",levels:"🚀 Liveoù",shop:"🛒 Stal",set:"⚙ Arventennoù",back:"Distro",resume:"Kendalc'hañ",menu:"Lañser",next:"Live war-lerc'h ►",retry:"Adc'hoari live",overT:"C'hoari echu",doneT:"Mat!",lblScore:"Poentoù",lblLevel:"Live",lblLang:"Yezh",levelWord:"Live",buy:"Prenañ"},
+eu:{t1:"Zaindaria",t2:"espazioko",solo:"Jolastu normal 👤",levels:"🚀 Mailak",shop:"🛒 Denda",set:"⚙ Ezarpenak",back:"Atzera",resume:"Jarraitu",menu:"Menua",next:"Hurrengo maila ►",retry:"Maila errepikatu",overT:"Jokoa amaitu da",doneT:"Ondo!",lblScore:"Puntuak",lblLevel:"Maila",lblLang:"Hizkuntza",levelWord:"Maila",buy:"Erosi"},
+ca:{t1:"Guardià",t2:"de l'Espai",solo:"Jugar normal 👤",levels:"🚀 Nivells",shop:"🛒 Botiga",set:"⚙ Ajustos",back:"Tornar",resume:"Continua",menu:"Menú",next:"Nivell següent ►",retry:"Repeteix el nivell",overT:"Fi del joc",doneT:"Molt bé!",lblScore:"Punts",lblLevel:"Nivell",lblLang:"Idioma",levelWord:"Nivell",buy:"Compra"},
+gl:{t1:"Gardían",t2:"do Espazo",solo:"Xogar normal 👤",levels:"🚀 Niveis",shop:"🛒 Tenda",set:"⚙ Axustes",back:"Volver",resume:"Continuar",menu:"Menú",next:"Seguinte nivel ►",retry:"Repetir nivel",overT:"Fin do xogo",doneT:"Ben feito!",lblScore:"Puntos",lblLevel:"Nivel",lblLang:"Lingua",levelWord:"Nivel",buy:"Comprar"},
+mt:{t1:"Gwardjan",t2:"tal-Ispazju",solo:"Logħba normali 👤",levels:"🚀 Livelli",shop:"🛒 Ħanut",set:"⚙ Settings",back:"Lura",resume:"Kompli",menu:"Menu",next:"Livell li jmiss ►",retry:"Erġa' l-livell",overT:"Il-logħba spiċċat",doneT:"Bravu!",lblScore:"Punti",lblLevel:"Livell",lblLang:"Lingwa",levelWord:"Livell",buy:"Xtri"},
+la:{t1:"Custos",t2:"Siderum",solo:"Ludere solitum 👤",levels:"🚀 Gradus",shop:"🛒 Taberna",set:"⚙ Praecepta",back:"Redire",resume:"Pergere",menu:"Index",next:"Gradus proximus ►",retry:"Gradum repete",overT:"Ludus finitus",doneT:"Bene!",lblScore:"Puncta",lblLevel:"Gradus",lblLang:"Lingua",levelWord:"Gradus",buy:"Eme"},
+eo:{t1:"Gardisto",t2:"de la Kosmo",solo:"Ludi normalan 👤",levels:"🚀 Niveloj",shop:"🛒 Vendejo",set:"⚙ Agordoj",back:"Reen",resume:"Daŭrigi",menu:"Menuo",next:"Sekva nivelo ►",retry:"Ripetu nivelon",overT:"Ludo finita",doneT:"Bone!",lblScore:"Poentoj",lblLevel:"Nivelo",lblLang:"Lingvo",levelWord:"Nivelo",buy:"Aĉeti"},
+fy:{t1:"Wachter",t2:"fan de Romte",solo:"Normaal spylje 👤",levels:"🚀 Nivo's",shop:"🛒 Winkel",set:"⚙ Ynstellings",back:"Werom",resume:"Trochgean",menu:"Menu",next:"Folgjende nivo ►",retry:"Nivo werhelle",overT:"Spel dien",doneT:"Mooi!",lblScore:"Punten",lblLevel:"Nivo",lblLang:"Taal",levelWord:"Nivo",buy:"Keapje"},
+oc:{t1:"Gardian",t2:"de l'Espaci",solo:"Jogar normal 👤",levels:"🚀 Nivèls",shop:"🛒 Botiga",set:"⚙ Paramètres",back:"Tornar",resume:"Contunhar",menu:"Menú",next:"Nivèl seguent ►",retry:"Tornar far lo nivèl",overT:"Fin del jòc",doneT:"Plan!",lblScore:"Punts",lblLevel:"Nivèl",lblLang:"Lenga",levelWord:"Nivèl",buy:"Crompar"},
+rm:{t1:"Guardaval",t2:"da l'agli",solo:"Giar normal 👤",levels:"🚀 Livels",shop:"🛒 Negozzi",set:"⚙ Parameters",back:"Enavos",resume:"Cuntinuar",menu:"Menu",next:"Proximen livel ►",retry:"Repitar il livel",overT:"Gieu finì",doneT:"Bain!",lblScore:"Puncts",lblLevel:"Livel",lblLang:"Lingua",levelWord:"Livel",buy:"Cumprar"},
+fo:{t1:"Vørður",t2:"geymsins",solo:"Spæla vanligt 👤",levels:"🚀 Stig",shop:"🛒 Handil",set:"⚙ Uppseting",back:"Aftur",resume:"Halda á",menu:"Valmynd",next:"Næsta stig ►",retry:"Spæla stigið aftur",overT:"Leikur liðugur",doneT:"Fint!",lblScore:"Stig",lblLevel:"Stig",lblLang:"Mál",levelWord:"Stig",buy:"Koypa"},
+mi:{t1:"Kai Tiaki",t2:"o te Ao",solo:"Tākaro noa 👤",levels:"🚀 Taumata",shop:"🛒 Toa",set:"⚙ Tautuhinga",back:"Hoki",resume:"Haere tonu",menu:"Rārangi",next:"Taumata e whai ake ►",retry:"Tākaro anō te taumata",overT:"Kua oti te tākaro",doneT:"Pai!",lblScore:"Ngā moka",lblLevel:"Taumata",lblLang:"Reo",levelWord:"Taumata",buy:"Hoko"},
+sm:{t1:"Le Pule",t2:"o le Vā",solo:"Taʻalo masani 👤",levels:"🚀 Tulaga",shop:"🛒 Faleoloa",set:"⚙ Faʻatulaga",back:"Toe foi",resume:"Faʻaauau",menu:"Lisi",next:"Tulaga sosoo ►",retry:"Toe taʻalo le tulaga",overT:"Ua uma taʻaloga",doneT:"Lelei!",lblScore:"Mataupu",lblLevel:"Tulaga",lblLang:"Gagana",levelWord:"Tulaga",buy:"Faʻatau"},
+to:{t1:"Māpuli",t2:"ʻo e vā",solo:"Ngāue pē 👤",levels:"🚀 Kaukafa",shop:"🛒 Falekoloa",set:"⚙ Fakatotolo",back:"Sivi",resume:"Kau ki muʻa",menu:"Lisi",next:"Kaukafa hoko ►",retry:"Taʻafi kaukafa",overT:"Ngaahi Ō",doneT:"Lelei!",lblScore:"Ngaahi Ō",lblLevel:"Kaukafa",lblLang:"Lea",levelWord:"Kaukafa",buy:"Feki"}
 };
 function t(k){const d=TR[settings.lang]||TR.en;return d[k]!==undefined?d[k]:TR.en[k]!==undefined?TR.en[k]:k;}
+
 function applyLang(){
   document.documentElement.lang=settings.lang;
   document.documentElement.dir=RTL_LANGS.has(settings.lang)?"rtl":"ltr";
   document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.getAttribute("data-i18n"));});
   document.querySelectorAll("[data-i18n-html]").forEach(el=>{el.innerHTML=t(el.getAttribute("data-i18n-html"));});
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>{el.placeholder=t(el.getAttribute("data-i18n-ph"));});
+  document.querySelectorAll("[data-i18n-title]").forEach(el=>{el.title=t(el.getAttribute("data-i18n-title"));});
   const sel=$("langSel");
   if(sel&&!sel.options.length){
     LANGS.forEach(([code,name])=>{
@@ -789,7 +985,7 @@ function applyLang(){
 }
 function langChanged(){
   settings.lang=$("langSel").value;
-  saveSettings();applyLang();
+  saveSettings();applyLang();buildShips();buildUps();buildThemeSwatches();
   renderShop();updateCoinsLbl();buildGrid();
 }
 
@@ -803,8 +999,10 @@ let state="menu";
 let mode="solo", players=[];
 let level=1,lastTier=0;
 let shake=0,timeScale=1,slowT=0;
+let hitStop=0; /* توقف لحظي عند الإصابات القوية — إحساس ضربات احترافي */
+let menuShip={x:0,y:0,vx:60,ph:0}; /* طائرة حية في خلفية القائمة الرئيسية */
 let spawned=0,toSpawn=0,spawnT=0,levelDone=false,shootersLeft=0,chargersLeft=0,attackT=4;
-let bullets=[],rocks=[],drones=[],ebullets=[],pickups=[],parts=[],pops=[],stars=[],shoots=[],nebulae=[];
+let bullets=[],rocks=[],drones=[],ebullets=[],pickups=[],parts=[],pops=[],stars=[],shoots=[],nebulae=[],planets=[];
 let bosses=[],tPrev=0,hoverT=0;
 let exitT=0,miniDone=false; /* أنيميشن انطلاق الطائرة بعد الفوز + حارس المرحلة */
 const PL_COLORS=["#FFC24B","#64E0FF","#C77DFF"];
@@ -829,17 +1027,30 @@ function addCoins(pi,n){
 function newPlayer(pi,ci){
   return{pi,ci,col:PL_COLORS[pi],x:W()/2+(pi?70:-70),y:H()-80,r:15,
     vx:0,vy:0,tilt:0,fireT:0,inv:0,alive:true,
-    lives:maxLives(pi),score:0,combo:0,comboT:0,tripleT:0,tripleLv:0,shieldOn:false,face:-1,frozen:0};
+    lives:maxLives(pi),score:0,combo:0,comboT:0,tripleT:0,tripleLv:0,shieldOn:false,face:-1,frozen:0,
+    rapidT:0,magnetT:0};
 }
 
 function initStars(){
   stars=[];
   for(let L=0;L<3;L++)for(let i=0;i<38;i++)
-    stars.push({x:Math.random()*W(),y:Math.random()*H(),r:(L+1)*.6,sp:12+L*22,a:.22+L*.25,ph:Math.random()*7});
+    stars.push({x:Math.random()*W(),y:Math.random()*H(),r:(L+1)*.6,sp:12+L*22,a:.22+L*.25,ph:Math.random()*7,
+      tint:Math.random()<.22?["#9fd8ff","#ffd9a6","#ffb3c8","#c9b3ff"][Math.floor(Math.random()*4)]:null});
   nebulae=[];
-  for(let i=0;i<3;i++)
-    nebulae.push({x:Math.random()*W(),y:Math.random()*H(),r:180+Math.random()*160,
-      dx:(Math.random()-.5)*4,dy:6+Math.random()*8,c:i%2?"drone":"boss"});
+  /* سدم ملونة: أزرق، بنفسجي، برتقالي، وردي، سماوي — كل سحابة بلونين */
+  const NPAL=[["#4A6CFF","#8A5CFF"],["#8A5CFF","#FF5C8A"],["#FF9C4A","#FFD24A"],
+    ["#FF5C8A","#B886FF"],["#4ADFFF","#4A6CFF"],["#B886FF","#FF9C4A"]];
+  for(let i=0;i<6;i++){
+    const pal=NPAL[i%NPAL.length];
+    nebulae.push({x:Math.random()*W(),y:Math.random()*H(),r:150+Math.random()*200,
+      dx:(Math.random()-.5)*4,dy:5+Math.random()*9,c:pal[0],c2:pal[1],a:.10+Math.random()*.10});
+  }
+  /* كواكب بعيدة: كرة متدرجة بحلقات أو فوهات — عالم حي خلف المعركة */
+  planets=[];
+  for(let i=0;i<2;i++)
+    planets.push({x:Math.random()*W(),y:Math.random()*H()*.6,r:26+Math.random()*44,
+      dy:3+Math.random()*5,ring:Math.random()<.5,ph:Math.random()*7,
+      c:["#c98a4b","#7a86b8","#b86a8a","#6a9f8a"][i%4]});
 }
 function resize(){
   const d=Math.min(devicePixelRatio||1,2);
@@ -850,6 +1061,9 @@ addEventListener("resize",resize);
 resize(); /* ضبط أبعاد الكانفس فور التحميل */
 
 const keys={};
+/* تفعيل الصوت تلقائيًا: أي نقرة أو لمسة أو ضغطة مفتاح (في أي مكان) تُشغّل محرك الصوت فورًا */
+["pointerdown","touchstart","keydown"].forEach(ev=>
+  document.addEventListener(ev,()=>audioInit(),{once:false,passive:true}));
 addEventListener("keydown",e=>{
   keys[e.code]=true;
   if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();
@@ -909,11 +1123,11 @@ function syncTouchUI(){
 
 function buildThemeSwatches(){
   ui.themes.innerHTML="";
-  THEMES.forEach((t,i)=>{
+  THEMES.forEach((th,i)=>{
     const b=document.createElement("button");
     b.className="swatch"+(i===themeIdx?" sel":"");
-    b.title=t.name;
-    b.style.background=`linear-gradient(135deg,${t.player} 50%,${t.enemy} 50%)`;
+    b.title=t("th"+i);
+    b.style.background=`linear-gradient(135deg,${th.player} 50%,${th.enemy} 50%)`;
     b.onclick=()=>{applyTheme(i);store("space-theme",i);};
     ui.themes.appendChild(b);
   });
@@ -955,7 +1169,7 @@ function buildGrid(){
 $("pgPrev").onclick=()=>{lvlPage--;buildGrid();};
 $("pgNext").onclick=()=>{lvlPage++;buildGrid();};
 $("pgLbl").onclick=()=>{lvlPage=pageOf(unlocked);buildGrid();};
-$("pgLbl").title="العودة إلى صفحة مرحلتك الحالية";
+$("pgLbl").title=t("lvlBackTitle");
 
 /* ===== رسم المركبة ===== */
 /* ===== محرك تفاصيل الطائرة: دروع، براشيم، مقصورة، شارات، فوهات — تفاصيل دقيقة في كل جزء ===== */
@@ -1044,6 +1258,19 @@ function paintShipHull(c,base,bodyPts,t){
   for(const s of[-1,1]){
     c.beginPath();c.moveTo(s*2,yN+H*.42);c.lineTo(s*Math.abs(tip[0])*.95,tip[1]+1);c.stroke();
   }
+  /* شرائط تقسية متوهجة بلون التطوير (كهرماني على بدن أزرق مثل مفاهيم الألعاب الحديثة) */
+  const accent=colorRotate(base,165);
+  c.strokeStyle=accent;c.lineWidth=1.3;c.globalAlpha=.9;
+  for(const s of[-1,1]){
+    c.beginPath();c.moveTo(s*3,yN+H*.5);c.lineTo(s*Math.abs(tip[0])*.8,tip[1]-2);c.stroke();
+    /* شيفرون على كل جناح */
+    c.beginPath();c.moveTo(s*W*.16,yN+H*.42);c.lineTo(s*W*.26,yN+H*.56);c.lineTo(s*W*.36,yN+H*.44);c.stroke();
+  }
+  c.globalAlpha=1;
+  /* قلب طاقة متوهج في منتصف البدن */
+  const cg=c.createRadialGradient(0,yN+H*.62,0,0,yN+H*.62,W*.14);
+  cg.addColorStop(0,"rgba(255,255,255,.9)");cg.addColorStop(.35,accent);cg.addColorStop(1,"rgba(0,0,0,0)");
+  c.fillStyle=cg;c.beginPath();c.arc(0,yN+H*.62,W*.14,0,7);c.fill();
   c.restore();
 
   /* المقصورة الزجاجية: زجاج بإطار وقوس داخلي وخط فاصل وانعكاس */
@@ -1088,6 +1315,8 @@ function drawShip(p,moving,inv){
   const lv=gunPairs(p);
   const up=lv>0;
   const tilt=p.tilt;
+  const bodyPts=SHIP_PTS[(ship.shape+tier)%SHIP_PTS.length]||ship.pts||SHIP_PTS[0];
+  const halfW=Math.max(...bodyPts.map(q=>Math.abs(q[0])));
   ctx.save();ctx.translate(x,y);ctx.rotate(tilt+(p.face===1?Math.PI:0));ctx.scale(2,2); /* الطائرة أكبر مرتين */
   if(inv>0&&Math.floor(hoverT*14)%2===0)ctx.globalAlpha=.4;
 
@@ -1118,7 +1347,7 @@ function drawShip(p,moving,inv){
     }
   }
 
-  /* توهج المحركين ولهبهما */
+  /* توهج المحركين ولهبهما + محركان خارجيان على الجناحين */
   ctx.globalCompositeOperation="lighter";
   const fl=(moving?32:18)+Math.sin(hoverT*30)*5;
   for(const s of[-8,8]){
@@ -1133,20 +1362,30 @@ function drawShip(p,moving,inv){
     ctx.beginPath();
     ctx.moveTo(s-4,13);ctx.quadraticCurveTo(s,13+fl,s+4,13);ctx.closePath();ctx.fill();
   }
+  for(const s of[-1,1]){
+    const podX=Math.max(9,halfW*.62);
+    const fl2=fl*.5;
+    let eg=ctx.createRadialGradient(s*podX,12,1,s*podX,12,7);
+    eg.addColorStop(0,colorRotate(base,165));eg.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=eg;ctx.beginPath();ctx.arc(s*podX,12,7,0,7);ctx.fill();
+    let g=ctx.createLinearGradient(s*podX,11,s*podX,11+fl2);
+    g.addColorStop(0,"rgba(255,255,255,.85)");g.addColorStop(.4,colorRotate(base,165));g.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(s*podX-2.6,11);ctx.quadraticCurveTo(s*podX,11+fl2,s*podX+2.6,11);ctx.closePath();ctx.fill();
+  }
   /* لهب المدافع الجانبية يزيد مع كل مستوى طلقات */
-  if(up)for(let i=1;i<=lv;i++){
-    const cx=13*i+7;
+  for(let i=0;i<=lv;i++){
+    const cx=14+13*i,fs=i===0?1:.55;
     for(const s of[-1,1]){
-      let g=ctx.createLinearGradient(s*cx,10,s*cx,10+fl*.55);
-      g.addColorStop(0,"rgba(255,255,255,.9)");g.addColorStop(.35,base);g.addColorStop(1,"rgba(0,0,0,0)");
+      let g=ctx.createLinearGradient(s*cx,-16,s*cx,-16-fl*fs);
+      g.addColorStop(0,"rgba(255,255,255,.9)");g.addColorStop(.35,colorRotate(base,165));g.addColorStop(1,"rgba(0,0,0,0)");
       ctx.fillStyle=g;
-      ctx.beginPath();ctx.moveTo(s*cx-3,10);ctx.quadraticCurveTo(s*cx,10+fl*.55,s*cx+3,10);ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.moveTo(s*cx-2.6,-16);ctx.quadraticCurveTo(s*cx,-16-fl*fs,s*cx+2.6,-16);ctx.closePath();ctx.fill();
     }
   }
   ctx.globalCompositeOperation="source-over";
 
   /* البدن المفصّل: دروع وبراشيم ومقصورة وشارات */
-  const bodyPts=SHIP_PTS[(ship.shape+tier)%SHIP_PTS.length]||ship.pts||SHIP_PTS[0];
   paintShipHull(ctx,base,bodyPts,hoverT);
 
   /* أضواء أطراف الأجنحة تلمع */
@@ -1165,18 +1404,30 @@ function drawShip(p,moving,inv){
   ctx.beginPath();ctx.arc(-8.5,11.5,.9,0,7);ctx.fill();
   ctx.beginPath();ctx.arc(8.5,11.5,.9,0,7);ctx.fill();
 
-  /* مدافع التطوير: برميل مزدوج بحلقة فوهة يظهر مع كل مستوى طلقات */
-  if(up)for(let i=0;i<lv;i++){
+  /* مدافع التطوير: برميل مزدوج بحلقة فوهة — الزوجان الأساسيان دائمان مثل مقاتلات النخبة */
+  const nC=lv+1;
+  for(let i=0;i<nC;i++){
     const cx=14+13*i;
     for(const s of[-1,1]){
-      ctx.fillStyle=colorShade(base,-80);
-      ctx.fillRect(s*cx-3,0,6,10);
+      /* حامل المدافع المعدني */
+      ctx.fillStyle=colorShade(base,-85);
+      ctx.fillRect(s*cx-3.4,-2,6.8,12);
+      /* برميل طويل بلمعة جانبية */
+      ctx.fillStyle=colorShade(base,-55);
+      ctx.fillRect(s*cx-2.2,-16,4.4,16);
+      ctx.fillStyle="rgba(255,255,255,.35)";
+      ctx.fillRect(s*cx-1.9,-16,1.2,16);
+      /* حلقات البرميل */
+      ctx.fillStyle="rgba(0,0,0,.5)";
+      ctx.fillRect(s*cx-2.2,-13,4.4,1.4);ctx.fillRect(s*cx-2.2,-8,4.4,1.4);
+      /* فوهة كهرمانية متوهجة */
+      ctx.fillStyle=colorRotate(base,165);
+      ctx.fillRect(s*cx-2.6,-18,5.2,2.6);
+      ctx.fillStyle="rgba(255,255,255,.8)";
+      ctx.fillRect(s*cx-1.2,-18,2.4,1);
+      /* غطاء علوي بلون الطائرة */
       ctx.fillStyle=base;
-      ctx.fillRect(s*cx-3,-3,6,3);
-      ctx.fillStyle="rgba(0,0,0,.6)";
-      ctx.fillRect(s*cx-2,-1,1.2,3);ctx.fillRect(s*cx+.8,-1,1.2,3);
-      ctx.strokeStyle="rgba(255,255,255,.4)";ctx.lineWidth=.7;
-      ctx.beginPath();ctx.moveTo(s*cx-3,0);ctx.lineTo(s*cx+3,0);ctx.stroke();
+      ctx.fillRect(s*cx-3.4,-5,6.8,3);
     }
   }
   ctx.restore();
@@ -1242,7 +1493,7 @@ function droneHp(){return 3+Math.floor(Math.max(0,level-5)/2);}
 /* أنماط حركة الصخور: تتبدل مجموعاتها مع كل مرحلة فتتغير طريقة الهجوم */
 const ROCK_PATS=[["drift"],["drift","sine"],["sine","zig"],["zig","fast"],["fast","sine","drift"],["zig","fast"]];
 /* أنماط إطلاق الدرون تتغير مع كل مرحلة */
-const DRONE_PATS=["aimed","spread","burst","fast"];
+const DRONE_PATS=["aimed","spread","burst","fast","dive"];
 
 /* ===== الصخور البلورية ===== */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
@@ -1270,10 +1521,20 @@ function drawRock(r){
   ctx.closePath();ctx.fill();
   if(r.hf>0){ctx.fillStyle="rgba(255,255,255,"+Math.min(.85,r.hf*9).toFixed(2)+")";ctx.fill();}
   ctx.strokeStyle=skin.rock[3];ctx.lineWidth=2;ctx.stroke();
+  /* فوهات معدنية وبريق حواف — صخرة فضائية حقيقية لا شكل هندسي مسطح */
+  ctx.fillStyle="rgba(0,0,0,.28)";
+  for(let i=0;i<r.pts.length;i+=2){
+    const pt=r.pts[i],cr=Math.max(1.5,r.r*.12);
+    ctx.beginPath();ctx.arc(pt[0]*.45,pt[1]*.45,cr,0,7);ctx.fill();
+  }
   ctx.strokeStyle="rgba(255,255,255,.16)";ctx.lineWidth=1;
   for(const f of r.facets){
     ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(f[0],f[1]);ctx.stroke();
   }
+  /* حافة إضاءة علوية تعكس ضوء النجم */
+  ctx.strokeStyle="rgba(255,255,255,.3)";ctx.lineWidth=1.6;
+  ctx.beginPath();
+  ctx.arc(0,0,r.r*.82,-2.4,-.7);ctx.stroke();
   ctx.restore();
   /* عينان حيتان تلاحقان اللاعب — حتى الصخور الصغيرة حية، والبلورة تدور حولهما */
   let nrp=null,nrd=1e9;
@@ -1290,17 +1551,22 @@ function spawnDrone(){
 function drawDrone(d){
   ctx.save();ctx.translate(d.x,d.y);
   const skin=skinOf(), dc=skin.drone;
-  /* جناحان — حجمهما يتغير مع طيف المرحلة */
+  const dark=colorShade(dc,-70), lite=colorShade(dc,55), glow=colorShade(dc,110);
+  /* أغشية جناح حشرية بعروق — تتردد مع النبض */
   const w=Math.sin(d.t*14)*.6, ws=skin.spike;
-  ctx.fillStyle=dc;ctx.globalAlpha=.35;
-  ctx.beginPath();ctx.ellipse(-13,-2,9*ws,3.5,-.5+w,0,7);ctx.fill();
-  ctx.beginPath();ctx.ellipse(13,-2,9*ws,3.5,.5-w,0,7);ctx.fill();
-  ctx.globalAlpha=1;
-  /* الجسم — هيكل مختلف حسب طيف المرحلة */
+  for(const s of[-1,1]){
+    ctx.globalAlpha=.32;
+    ctx.fillStyle=glow;
+    ctx.beginPath();ctx.ellipse(s*14,-2,10*ws,4,s*.5-w,0,7);ctx.fill();
+    ctx.globalAlpha=.75;ctx.strokeStyle=glow;ctx.lineWidth=.8;
+    ctx.beginPath();ctx.moveTo(s*4,-4);ctx.lineTo(s*20,-3);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(s*8,-5);ctx.lineTo(s*17,0);ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+  /* البطن المدرّع: قشرة علوية فاتحة وجسم داكن — تظليل ثلاثي الطبقات */
   let g=ctx.createLinearGradient(0,-10,0,14);
-  g.addColorStop(0,colorShade(dc,50));g.addColorStop(1,colorShade(dc,-60));
+  g.addColorStop(0,lite);g.addColorStop(.45,dc);g.addColorStop(1,dark);
   ctx.fillStyle=g;
-  /* هيكل سداسي مختلف تمامًا — شكل الدرون يتغير مع كل مرحلة */
   const shp=skin.droneShape;
   ctx.beginPath();
   if(shp===0){ctx.moveTo(0,-14);ctx.lineTo(10,2);ctx.lineTo(0,14);ctx.lineTo(-10,2);}
@@ -1311,7 +1577,22 @@ function drawDrone(d){
   else{ctx.moveTo(-6,-12);ctx.lineTo(6,-12);ctx.lineTo(11,0);ctx.lineTo(6,12);ctx.lineTo(-6,12);ctx.lineTo(-11,0);}
   ctx.closePath();ctx.fill();
   if(d.hf>0){ctx.fillStyle="rgba(255,255,255,"+Math.min(.85,d.hf*9).toFixed(2)+")";ctx.fill();}
-  ctx.strokeStyle="#fff";ctx.lineWidth=1.4;ctx.stroke();
+  ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=1.4;ctx.stroke();
+  /* درع صدري مفصّل: صفحتا درع + خط وسطي، ودرنات على الكتفين */
+  ctx.fillStyle=dark;
+  ctx.beginPath();ctx.ellipse(0,-2,6.5,7.5,0,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,.55)";ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(0,5);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-6,-2);ctx.lineTo(6,-2);ctx.stroke();
+  ctx.fillStyle=lite;
+  ctx.beginPath();ctx.arc(-8.5,-7,2.2,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(8.5,-7,2.2,0,7);ctx.fill();
+  /* نابضان جانبيان يفتحان ويغلقان مع النبض */
+  ctx.strokeStyle=dark;ctx.lineWidth=2.4;ctx.lineCap="round";
+  const mo=.5+Math.sin(d.t*6)*.3;
+  ctx.beginPath();ctx.moveTo(-5,7);ctx.quadraticCurveTo(-8,10,-7-mo*3,13);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(5,7);ctx.quadraticCurveTo(8,10,7+mo*3,13);ctx.stroke();
+  ctx.lineCap="butt";
   /* شريط دم صغير يظهر عند تضرر الدرون */
   const mx=droneHp();
   if(d.hp<mx){
@@ -1326,10 +1607,7 @@ function drawDrone(d){
 }
 
 /* ===== الوحش ===== */
-const BOSS_NAMES=["الوحش القرمزي","أم الأخطار","سيد الظلام","آخر الوحوش",
-  "خفاش الظلال","الأفعى الفضية","الحشرة المدرّعة","عرّافة النجوم","العملاق البركاني","سيدة الصقيع",
-  "أخطبوط الفضاء","طائر المروحة","رأس المطرقة","شبح السديم","ملك المكعبات","مقص الجحيم",
-  "محرك النيران","حامل الدروع","قنّاص الأفق","الشكل النهائي"];
+const BOSS_NAME_KEYS=20;const bossName=k=>t("boss"+((k-1)%BOSS_NAME_KEYS));
 /* كل وحش له شكل مختلف تمامًا عن الآخر — تتكرر الأشكال لكن بألوان جديدة كل دورة */
 const BOSS_PATS=["fan","burst","spiral","rain"]; /* طريقة هجوم الوحش تتغير مع كل مرحلة */
 function bossPower(tier){ /* كل 5 مراحل تزيد قوة الوحش نصفًا (×1.5) — بسقف ×8 ليبقى اللعب ممكنًا */
@@ -1351,9 +1629,9 @@ function spawnBoss(){
       hp:hpEach,maxHp:hpEach,tier,kind,cyc:Math.floor((tier-1)/20),
       pat:BOSS_PATS[(tier-1+i)%BOSS_PATS.length],wave:0,hf:0,spawnT:0,
       wob:Math.random()*7,mini:false,
-      name:BOSS_NAMES[(kind-1)%BOSS_NAMES.length]});
+      name:bossName(kind)});
   }
-  banner("☠ "+cnt+" وحوش قادمون — كل وحش مختلف!");
+  banner(t("bossesMulti").replace("{n}",cnt));
   SFX.roar();
 }
 function spawnMini(){ /* حارس المرحلة: وحش صغير سريع يظهر قبل إتمام المرحلة */
@@ -1363,8 +1641,8 @@ function spawnMini(){ /* حارس المرحلة: وحش صغير سريع يظ�
   bosses.push({x:W()/2,y:-70,r:34,t:0,dir:1,fireT:1.2,hp:hpMax,maxHp:hpMax,tier,kind,
     cyc:Math.floor((tier-1)/20),pat:BOSS_PATS[level%BOSS_PATS.length],wave:0,hf:0,
     spawnT:0,wob:Math.random()*7,mini:true,
-    name:BOSS_NAMES[(kind-1)%BOSS_NAMES.length]});
-  banner("☠ حارس المرحلة ظهر!");
+    name:bossName(kind)});
+  banner(t("miniBoss"));
   SFX.roar();
 }
 const BOSS_COLS=["#E0524B","#E88A3C","#B84FD0","#E8D24B","#6FE07A","#4BD9E0","#4B79E0","#9B5BE0",
@@ -1610,93 +1888,79 @@ function drawBoss(b){
     }
   }
 
-  /* الرأس المتحرك */
-  const pr=b.r*(1+Math.sin(b.t*5)*.04);
-  g=ctx.createRadialGradient(-pr*.3,-pr*.3,pr*.2,0,0,pr);
-  g.addColorStop(0,colorShade(col,60));
-  g.addColorStop(.6,col);
-  g.addColorStop(1,colorShade(col,-55));
-  ctx.fillStyle=g;
+  /* جسد المقاتلة الاحترافي: أجنحة مدرعة، درع ذهبي، مدافع كتف، قلب طاقة نابض، ولهب محركات حي */
+  const bAcc=colorRotate(col,165);
+  const S=b.r/55, isHit=b.hf>0;
+  ctx.save();ctx.scale(S,S);
+  const fT=Date.now()*.005, fH=35+Math.sin(fT*12)*12;
+  /* لهب المحركات الخلفية المتردد */
+  for(const exo of[-50,50]){
+    const fg=ctx.createLinearGradient(exo,-40,exo,-40-fH);
+    fg.addColorStop(0,bAcc);fg.addColorStop(.5,col);fg.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=fg;
+    ctx.beginPath();ctx.moveTo(exo-12,-35);ctx.lineTo(exo+12,-35);ctx.lineTo(exo,-35-fH);ctx.closePath();ctx.fill();
+  }
+  /* الأجنحة المعدنية المدرعة بثلاث طبقات تظليل */
+  const wg=ctx.createLinearGradient(-100,-40,100,60);
+  wg.addColorStop(0,colorShade(col,-45));wg.addColorStop(.5,colorShade(col,15));wg.addColorStop(1,colorShade(col,-55));
+  ctx.fillStyle=isHit?"#ffffff":wg;
+  ctx.strokeStyle=bAcc;ctx.lineWidth=2.5;
   ctx.beginPath();
-  for(let i=0;i<=14;i++){const a=i/14*Math.PI*2;
-    const rr=pr*(1+Math.sin(a*(b.kind===2?5:3)+b.t*4)*.07);
-    const x=Math.cos(a)*rr,y=Math.sin(a)*rr;
-    i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
-  ctx.closePath();ctx.fill();
-  ctx.strokeStyle="rgba(0,0,0,.5)";ctx.lineWidth=3;ctx.stroke();
-
-  /* العيون تتبع اللاعب — ترتيب مختلف لكل وحش */
-  const EYES=[
-    [[-.36,-.2],[.36,-.2]],
-    [[0,-.45],[-.4,-.05],[.4,-.05]],
-    [[-.42,-.3],[-.14,-.34],[.14,-.34],[.42,-.3]],
-    [[0,-.15]],
-    [[-.28,-.25],[.28,-.25]],
-    [[-.12,-.3],[.12,-.3]],
-    [[-.4,-.25],[-.2,-.32],[0,-.35],[.2,-.32],[.4,-.25],[-.3,.05],[.3,.05]],
-    [[0,-.4],[-.3,-.05],[.3,-.05],[-.3,.3],[.3,.3]],
-    [[0,-.1]],
-    [[-.32,-.28],[.32,-.28],[0,.02]],
-    [[-.3,-.2],[.3,-.2],[0,-.42]],
-    [[-.36,-.18],[.36,-.18]],
-    [[-.44,-.2],[.44,-.2]],
-    [[-.25,-.28],[.25,-.28]],
-    [[-.3,-.32],[.3,-.32],[-.3,.06],[.3,.06]],
-    [[-.34,-.22],[.34,-.22],[0,.1]],
-    [[-.2,-.3],[.2,-.3]],
-    [[-.38,-.25],[0,-.32],[.38,-.25]],
-    [[-.3,-.15],[.3,-.15]],
-    [[0,-.2]]
-  ];
+  ctx.moveTo(0,-55);ctx.lineTo(95,-20);ctx.lineTo(105,25);ctx.lineTo(65,45);ctx.lineTo(35,20);
+  ctx.lineTo(20,65);ctx.lineTo(-20,65);ctx.lineTo(-35,20);ctx.lineTo(-65,45);ctx.lineTo(-105,25);ctx.lineTo(-95,-20);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  /* خطوط تجميع وبراشيم على الأجنحة */
+  ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(-60,10);ctx.lineTo(-25,-8);ctx.moveTo(60,10);ctx.lineTo(25,-8);ctx.stroke();
+  ctx.fillStyle="rgba(0,0,0,.3)";
+  for(const [rx,ry] of [[-80,8],[80,8],[-45,28],[45,28]]){
+    ctx.beginPath();ctx.arc(rx,ry,3,0,7);ctx.fill();
+  }
+  /* مصابيح أطراف الأجنحة تلمع بالتناوب */
+  ctx.fillStyle="rgba(255,255,255,"+(.4+.4*Math.sin(fT*7)).toFixed(2)+")";
+  ctx.beginPath();ctx.arc(-100,25,4,0,7);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,"+(.4+.4*Math.sin(fT*7+Math.PI)).toFixed(2)+")";
+  ctx.beginPath();ctx.arc(100,25,4,0,7);ctx.fill();
+  /* الدرع الذهبي المركزي */
+  const ag=ctx.createLinearGradient(0,-45,0,50);
+  ag.addColorStop(0,isHit?"#ffffff":"#ffd700");ag.addColorStop(.5,isHit?"#ffffff":"#d97706");ag.addColorStop(1,isHit?"#ffffff":"#78350f");
+  ctx.fillStyle=ag;
+  ctx.beginPath();ctx.moveTo(0,-42);ctx.lineTo(42,-10);ctx.lineTo(30,48);ctx.lineTo(-30,48);ctx.lineTo(-42,-10);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,.45)";ctx.lineWidth=2;ctx.stroke();
+  ctx.strokeStyle="rgba(0,0,0,.3)";ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(0,-40);ctx.lineTo(0,46);ctx.stroke();
+  /* مدافع الكتف المزدوجة بفوهات حمراء */
+  for(const gx of[-65,65]){
+    ctx.fillStyle=isHit?"#ffffff":"#334155";
+    ctx.fillRect(gx-8,10,16,32);
+    ctx.fillStyle="rgba(255,255,255,.25)";
+    ctx.fillRect(gx-6,12,4,28);
+    ctx.fillStyle="#ff3b30";
+    ctx.fillRect(gx-5,38,10,6);
+  }
+  /* قلب الطاقة النابض في المنتصف */
+  const pulse=18+Math.sin(fT*6)*4;
+  ctx.shadowBlur=25;ctx.shadowColor="#ff4500";
+  const cg2=ctx.createRadialGradient(0,5,2,0,5,pulse);
+  cg2.addColorStop(0,"#ffffff");cg2.addColorStop(.4,"#ffae00");cg2.addColorStop(1,"#ff0000");
+  ctx.fillStyle=cg2;
+  ctx.beginPath();ctx.arc(0,5,pulse,0,7);ctx.fill();
+  ctx.shadowBlur=0;
+  /* زجاج القنص: عين طاقة تتبع اللاعب — روح الوحوش بعيون تلاحق باقية */
   const la=Math.atan2(p.y-b.y,p.x-b.x);
-  const ex=Math.cos(la)*4,ey=Math.sin(la)*3;
-  const big=(b.kind===9||b.kind===20)?1.7:1;
-  for(const [ox,oy] of EYES[b.kind-1]){
-    ctx.fillStyle="#fff";
-    ctx.beginPath();ctx.ellipse(ox*pr,oy*pr,11*big,13*big,0,0,7);ctx.fill();
-    ctx.fillStyle="#1a0505";
-    ctx.beginPath();ctx.arc(ox*pr+ex,oy*pr+ey,5.5*big,0,7);ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.9)";
-    ctx.beginPath();ctx.arc(ox*pr+ex-2,oy*pr+ey-2,1.8,0,7);ctx.fill();
-  }
-  /* الفم — 4 أنماط تتوزع على الوحوش */
-  const m=(b.kind-1)%4;
-  if(m===0){
-    ctx.fillStyle="#2a0808";
-    ctx.beginPath();ctx.ellipse(0,pr*.35,pr*.42,pr*.22+Math.sin(b.t*6)*3,0,0,Math.PI);ctx.fill();
-    ctx.fillStyle="#fff";
-    for(const s of[-1,0,1]){
-      ctx.beginPath();
-      ctx.moveTo(s*pr*.3-6,pr*.3);ctx.lineTo(s*pr*.3,pr*.42);ctx.lineTo(s*pr*.3+6,pr*.3);ctx.fill();
-    }
-  }else if(m===1){
-    ctx.strokeStyle="#2a0808";ctx.lineWidth=4;
-    ctx.beginPath();
-    for(let k=0;k<=6;k++){const mx=-pr*.42+k*pr*.14;
-      k?ctx.lineTo(mx,pr*.32+(k%2?7:-2)):ctx.moveTo(mx,pr*.32);}
-    ctx.stroke();
-  }else if(m===2){
-    ctx.fillStyle="#2a0808";
-    ctx.beginPath();ctx.arc(0,pr*.35,pr*.16,0,7);ctx.fill();
-    ctx.fillStyle="#fff";
-    for(const s of[-1,1]){
-      ctx.beginPath();ctx.moveTo(s*pr*.16-4,pr*.28);ctx.lineTo(s*pr*.16,pr*.5);ctx.lineTo(s*pr*.16+4,pr*.28);
-      ctx.closePath();ctx.fill();
-    }
-  }else{
-    ctx.fillStyle="#2a0808";
-    ctx.beginPath();ctx.ellipse(0,pr*.4,pr*.5,pr*.14,0,0,Math.PI);ctx.fill();
-    ctx.fillStyle="#fff";
-    for(let k=-3;k<=3;k++){
-      ctx.beginPath();
-      ctx.moveTo(k*pr*.13-4,pr*.36);ctx.lineTo(k*pr*.13,pr*.52);ctx.lineTo(k*pr*.13+4,pr*.36);
-      ctx.fill();
-    }
-  }
+  const vx=Math.cos(la)*6, vy=Math.sin(la)*4;
+  ctx.fillStyle="#0b1020";
+  ctx.beginPath();ctx.ellipse(0,-22,20,9,0,0,7);ctx.fill();
+  ctx.strokeStyle=bAcc;ctx.lineWidth=2;ctx.stroke();
+  const eg2=ctx.createRadialGradient(vx-2,-24+vy,1,vx,-22+vy,10);
+  eg2.addColorStop(0,"#ffffff");eg2.addColorStop(.35,bAcc);eg2.addColorStop(1,"rgba(255,40,0,0)");
+  ctx.fillStyle=eg2;
+  ctx.beginPath();ctx.arc(vx,-22+vy,9,0,7);ctx.fill();
+  ctx.fillStyle="#fff";
+  ctx.beginPath();ctx.arc(vx-2.5,-24+vy,2.2,0,7);ctx.fill();
+  ctx.restore();
   /* دخول مرن: الوحش يتمدد بحيوية عند ظهوره */
   if(b.spawnT<1){const sc=.25+.75*easeOutBack(Math.min(1,b.spawnT));ctx.scale(sc,sc);}
-  /* عينان احترافيتان تلاحقان اللاعب أينما تحرك */
-  drawMonsterEyes(b,np);
   ctx.restore();
 
   /* شريط صحة صغير فوق كل وحش (مع عدة وحوش في نفس المرحلة) */
@@ -1707,6 +1971,22 @@ function drawBoss(b){
   ctx.beginPath();ctx.roundRect(b.x-bw/2,b.y-b.r-26,Math.max(bw*Math.max(0,b.hp/b.maxHp),4),7,3.5);ctx.fill();
   ctx.fillStyle=COL.paper;ctx.font="600 12px Changa, Tahoma";ctx.textAlign="center";
   ctx.fillText(b.name,b.x,b.y-b.r-32);
+
+  /* كل زعيم ثالث يحمل لوحة اسم خاصة: «أنا عم علي وجلال» */
+  if(b.kind%3===0){
+    const bw2=b.r*2.6,bh=b.r*.52,by=b.y+b.r*1.35;
+    ctx.save();
+    ctx.fillStyle="rgba(20,10,4,.88)";
+    ctx.beginPath();ctx.roundRect(b.x-bw2/2,by,bw2,bh,bh*.4);ctx.fill();
+    ctx.strokeStyle="#F5C542";ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(b.x-bw2/2+3,by+3,bw2-6,bh-6,bh*.32);ctx.stroke();
+    ctx.fillStyle="#FFE9A8";
+    ctx.font="800 "+Math.round(b.r*.3)+"px Changa, Tahoma";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("أنا عم علي وجلال",b.x,by+bh*.55);
+    ctx.textBaseline="alphabetic";
+    ctx.restore();
+  }
 }
 /* عينان تتبعان اللاعب: البؤبؤ يلاحقه، والعين تلمع وتغمض — دالة عامة لكل الوحوش الكبار والصغار */
 function drawEyes(cx,cy,R,t,wob,dark,np,es){
@@ -1739,7 +2019,8 @@ function drawEyes(cx,cy,R,t,wob,dark,np,es){
 function drawMonsterEyes(b,np){drawEyes(b.x,b.y,b.r,b.t,b.wob,b.kind%2,np,1);}
 
 
-const POWERS=[{k:"T",c:()=>COL.gold,txt:"ثلاثي"},{k:"S",c:()=>COL.player,txt:"درع"},{k:"W",c:()=>COL.drone,txt:"إبطاء"}];
+const POWERS=[{k:"T",c:()=>COL.gold,txt:t("powT")},{k:"S",c:()=>COL.player,txt:t("powS")},{k:"W",c:()=>COL.drone,txt:t("powW")},
+  {k:"R",c:()=>"#FF6B9D",txt:t("popRapid")},{k:"M",c:()=>"#7CFF6B",txt:t("popMagnet")}];
 function dropLoot(x,y,force){
   const roll=Math.random();
   if(roll<(force?1:Math.min(.10+.02*upLv("drop"),.30))){
@@ -1749,16 +2030,53 @@ function dropLoot(x,y,force){
     pickups.push({x,y,vy:90,type:"d",c:COL.gold,txt:"+",t:0});
 }
 function drawPickup(k){
-  ctx.save();ctx.translate(k.x,k.y);ctx.scale(1.7,1.7); /* العملات والتطويرات أكبر داخل اللعب */
-  ctx.fillStyle=k.c;
-  ctx.beginPath();
-  for(let i=0;i<6;i++){const a=i/6*Math.PI*2-Math.PI/2;
-    i?ctx.lineTo(Math.cos(a)*13,Math.sin(a)*13):ctx.moveTo(Math.cos(a)*13,Math.sin(a)*13);}
-  ctx.closePath();ctx.fill();
-  ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();
-  ctx.fillStyle=COL.ink;ctx.font="800 13px Changa, Tahoma";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillText(k.type==="d"?"+":k.type,0,1);
-  ctx.textBaseline="alphabetic";
+  stampGlow(k.x,k.y,k.c,20,.8); /* توهج حول الكبسولات والعملات */
+  ctx.save();ctx.translate(k.x,k.y);
+  if(k.type==="d"){
+    /* عملة ذهبية ملكية تدور حول محورها: إطار مضلع، حلقة داخلية، نجمة منقوشة، وبريق */
+    const spin=Math.cos(k.t*4), sx=Math.max(.2,Math.abs(spin));
+    ctx.scale(1.9*sx,1.9);
+    let g=ctx.createLinearGradient(0,-13,0,13);
+    g.addColorStop(0,"#FFF0B8");g.addColorStop(.45,"#F5C542");g.addColorStop(1,"#9C6B10");
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.arc(0,0,13,0,7);ctx.fill();
+    ctx.strokeStyle="#6b4708";ctx.lineWidth=2;ctx.stroke();
+    /* مضلع الحافة (النقاط الذهبية) */
+    ctx.strokeStyle="#FFE9A8";ctx.lineWidth=1.2;
+    ctx.beginPath();
+    for(let i=0;i<12;i++){const a=i/12*Math.PI*2;
+      i?ctx.lineTo(Math.cos(a)*11.4,Math.sin(a)*11.4):ctx.moveTo(Math.cos(a)*11.4,Math.sin(a)*11.4);}
+    ctx.closePath();ctx.stroke();
+    /* حلقة داخلية */
+    ctx.strokeStyle="#B8860B";ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.arc(0,0,8.6,0,7);ctx.stroke();
+    /* نجمة منقوشة في الوسط */
+    ctx.fillStyle="#8a5a10";
+    ctx.beginPath();
+    for(let i=0;i<10;i++){const r2=i%2?3.2:7.2;const a=i/10*Math.PI*2-Math.PI/2;
+      i?ctx.lineTo(Math.cos(a)*r2,Math.sin(a)*r2):ctx.moveTo(Math.cos(a)*r2,Math.sin(a)*r2);}
+    ctx.closePath();ctx.fill();
+    /* بريق زاويّ */
+    ctx.fillStyle="rgba(255,255,255,.6)";
+    ctx.beginPath();ctx.ellipse(-4.5,-5.5,3.4,1.9,-.6,0,7);ctx.fill();
+  }else{
+    /* كبسولة التطوير: سداسية معدنية بإطار مزدوج وحرف متوهج */
+    ctx.scale(1.7,1.7);
+    ctx.fillStyle=k.c;
+    ctx.beginPath();
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2-Math.PI/2;
+      i?ctx.lineTo(Math.cos(a)*13,Math.sin(a)*13):ctx.moveTo(Math.cos(a)*13,Math.sin(a)*13);}
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=2;ctx.stroke();
+    ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=1;
+    ctx.beginPath();
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2-Math.PI/2;
+      i?ctx.lineTo(Math.cos(a)*10,Math.sin(a)*10):ctx.moveTo(Math.cos(a)*10,Math.sin(a)*10);}
+    ctx.closePath();ctx.stroke();
+    ctx.fillStyle=COL.ink;ctx.font="800 13px Changa, Tahoma";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(k.type,0,1);
+    ctx.textBaseline="alphabetic";
+  }
   ctx.restore();
 }
 
@@ -1799,7 +2117,7 @@ function ensureFx(){
 function showCountdown(){
   ensureFx();
   if(state!=="playing")return;
-  const steps=["3","2","1","انطلق! 🚀"];let i=0;
+  const steps=["3","2","1",t("goWord")+" 🚀"];let i=0;
   clearInterval(cdT);
   const tick=()=>{
     if(state!=="playing"||i>=steps.length){cdEl.classList.add("hidden");clearInterval(cdT);return;}
@@ -1829,6 +2147,27 @@ function pop(x,y,txt,c){
 }
 
 /* ===== شكل الرصاص: 12 نمطًا عالي الدقة — كل مرحلة لها نمط ولون مختلفان ===== */
+/* هالات ضوئية مخبأة (bloom): تُرسم مرة لكل لون ثم تُلصق — توهج رسوميات حديثة بلا كلفة أداء */
+const glowCache={};
+function glowSprite(color,size){
+  const key=color+"_"+size;
+  if(glowCache[key])return glowCache[key];
+  const c=document.createElement("canvas");c.width=c.height=size*2;
+  const g2=c.getContext("2d");
+  /* يعمل مع أي صيغة لون (hex أو hsl): نملأ ثم ن carve التلاشي بقناع شعاعي */
+  g2.fillStyle=color;g2.fillRect(0,0,size*2,size*2);
+  const mask=g2.createRadialGradient(size,size,0,size,size,size);
+  mask.addColorStop(0,"rgba(0,0,0,1)");mask.addColorStop(.4,"rgba(0,0,0,.45)");mask.addColorStop(1,"rgba(0,0,0,0)");
+  g2.globalCompositeOperation="destination-in";
+  g2.fillStyle=mask;g2.fillRect(0,0,size*2,size*2);
+  glowCache[key]=c;return c;
+}
+function stampGlow(x,y,color,size,alpha=.9){
+  const s=glowSprite(color,size);
+  ctx.globalCompositeOperation="lighter";ctx.globalAlpha=alpha;
+  ctx.drawImage(s,x-size,y-size);
+  ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+}
 function drawBullet(b){
   const st=(level-1)%12, col=b.col||COL.gold;
   ctx.save();ctx.translate(b.x,b.y);
@@ -1899,41 +2238,32 @@ function drawBullet(b){
 
 function levelConfig(n){
   const bossL=n%5===0, hard=Math.max(0,Math.min(1,(n-100)/400)); /* تباطؤ النمو بعد المرحلة 100 */
+  /* المنحنى التدريجي: المراحل الخمس الأولى سهلة وسريعة — المراجع يصل لأول وحش بأقل من دقيقتين */
+  const early=n<=5;
   return{bossL,
-    count:bossL?Math.min(70,Math.floor(2+n*.5*(1-hard*.75))):Math.min(60,Math.floor(6+n*2.2)),
-    interval:Math.max(.24,1.1-n*.02)};
+    count:bossL?Math.min(70,Math.floor(2+n*.5*(1-hard*.75))):early?6+n*2:Math.min(60,Math.floor(6+n*2.2)),
+    interval:early?Math.max(.4,.75-n*.06):Math.max(.24,1.1-n*.02)};
 }
 function startLevel(n){
   if(state==="exit")state="playing"; /* بعد أنيميشن الانطلاق نعود للعب مباشرة */
   level=n;ui.level.textContent=n;
   const tier=Math.floor((n-1)/10)+1,tierUp=tier!==lastTier;lastTier=tier;
-  const nbCols=["drone","boss","gold","player"];
-  nebulae.forEach((nb,i)=>nb.c=nbCols[(Math.ceil(n/5)+i)%4]);
+  /* كل 5 مراحل تدور ألوان السدم — تنوع بصري مع الحفاظ على صيغة الألوان */
+  nebulae.forEach((nb,i)=>{nb.c=colorRotate(nb.c,Math.ceil(n/5)*29);nb.c2=colorRotate(nb.c2,Math.ceil(n/5)*29);});
   const c=levelConfig(n);
   spawned=0;toSpawn=c.count;spawnT=.8;levelDone=false;miniDone=false;exitT=0;
-  /* كل خمس مراحل تعود الطلقات الملتقطة لخط واحد */
-  const resetShots=n%5===1;
-  if(resetShots)players.forEach(p=>{p.tripleLv=0;p.tripleT=0;});
-  /* تطوير "خطوط الطلقات" يعود إلى الصفر كل عشر مراحل ويجب شراؤه من جديد */
-  let linesNote=false;
-  if(n>1&&(n-1)%10===0&&(mode!=="net"||netIsHost)){
-    linesNote=true;
-    [0,1].forEach(pi=>{if(prof[pi]&&prof[pi].ups)prof[pi].ups.lines=0;});
-    if(mode==="net"){profStore(0);netSend({t:"ev",k:"lreset"});}else saveEco();
-  }
-  const rn=resetShots?t("resetNote"):null,ln=linesNote?t("linesNote"):null;
-  const notes=rn&&ln?rn+" • "+ln:(rn||ln);
-  const btxt=(c.bossL?"☠ المرحلة "+n+" — الوحش قادم!":"المرحلة "+n+(notes?" — "+notes:""))+(tierUp&&n>1?" • 🔥 اللفل "+tier:"");
+  /* تطويرات اللاعب دائمة: لا تصفير للترقيات المشتراة ولا للطلقات الملتقطة */
+  const btxt=(c.bossL?"☠ "+t("levelWord")+" "+n+" — "+t("bossWord"):t("levelWord")+" "+n)+(tierUp&&n>1?" • 🔥 "+t("tierWord")+" "+tier:"");
   banner(btxt);
   if(mode!=="net")showCountdown();
-  if(tierUp&&n>1){pop(W()/2,H()/2-60,"🔥 اللفل "+tier+" 🔥",COL.gold);tone(660,990,.25,"triangle",.16);}
+  if(tierUp&&n>1){pop(W()/2,H()/2-60,"🔥 "+t("tierWord")+" "+tier+" 🔥",COL.gold);tone(660,990,.25,"triangle",.16);}
   if(mode==="net"&&netIsHost)netSend({t:"ev",k:"lvl",n,txt:btxt});
   if(c.bossL)spawnBoss();
   tone(520,780,.15,"triangle",.12);
 }
 function updateResumeNote(){
   const el=$("resumeNote");
-  if(el)el.textContent=unlocked>1?"▸ ستكمل من المرحلة "+unlocked:"";
+  if(el)el.textContent=unlocked>1?t("resumeFrom")+" "+unlocked:"";
 }
 function banner(txt){
   ui.banner.textContent=txt;ui.banner.style.opacity=1;ui.banner.style.transition="none";
@@ -1962,6 +2292,7 @@ function mult(p){return Math.min(1+p.combo*.1,5);}
 function killRock(r,i,killer){
   rocks.splice(i,1);
   burst(r.x,r.y,skinOf().rock[1],r.r>30?26:12,r.r>30?1.4:1);
+  hitStop=Math.min(hitStop+(r.r>30?.05:.025),.08);
   const pts=Math.round((10+r.r)*mult(killer||players[0]||{combo:0}));
   if(killer){killer.score+=pts;killer.combo++;killer.comboT=2.5;}
   pop(r.x,r.y,"+"+pts,COL.gold);
@@ -1974,7 +2305,7 @@ function killRock(r,i,killer){
 function damagePlayer(p){
   if(!p||!p.alive||p.inv>0)return;
   if(p.shieldOn){p.shieldOn=false;p.inv=1.2;SFX.hit();
-    burst(p.x,p.y,p.col,16);pop(p.x,p.y-30,"الدرع تصدّه!",p.col);return;}
+    burst(p.x,p.y,p.col,16);pop(p.x,p.y-30,t("shieldBlock"),p.col);return;}
   p.lives--;renderLives();p.inv=4+.3*upLv("shield",p.pi);p.combo=0;SFX.hit();
   if(settings.shake)shake=14;
   flashHit();
@@ -1982,7 +2313,7 @@ function damagePlayer(p){
   if(p.lives<=0){p.alive=false;burst(p.x,p.y,COL.enemy,40);
     if(mode==="vs"||(mode==="net"&&netMatch==="vs")){
       const w=alivePlayers();
-      if(w.length===1)pop(W()/2,H()/2-40,"🏆 اللاعب "+(w[0].pi+1)+" فاز!","#FFC24B");}
+      if(w.length===1)pop(W()/2,H()/2-40,t("playerWon").replace("{n}",w[0].pi+1),"#FFC24B");}
     if(!alivePlayers().length)gameOver();}
 }
 function renderLives(){
@@ -2003,9 +2334,9 @@ function renderLives(){
 function gameOver(){
   state="over";SFX.lose();
   const sc=totalScore();
-  ui.final.textContent="النقاط: "+sc;
-  if(sc>hiScore){hiScore=sc;store("space-hi",hiScore);ui.best.textContent="🏆 رقم قياسي جديد!";}
-  else ui.best.textContent="أفضل نتيجة: "+hiScore;
+  ui.final.textContent=t("scoreWord")+": "+sc;
+  if(sc>hiScore){hiScore=sc;store("space-hi",hiScore);ui.best.textContent=t("newBest");}
+  else ui.best.textContent=t("bestKeep")+hiScore;
   ui.hi.textContent=hiScore;
   show(ui.over);
   if(mode==="net"&&netIsHost)netSend({t:"ev",k:"over",sc});
@@ -2022,10 +2353,10 @@ function completeLevel(){
   if(mode==="net")profStore(0);else saveEco();
   updateCoinsLbl();
   if(mode==="net"){ /* في الشبكة تبقى شاشة الإتمام كما هي */
-    const dinfo="النقاط: "+sc+"  •  الذهب +"+bonus+" 🪙 لكل لاعب (الرصيد "+prof[0].coins+(players.length>2?" / "+prof[1].coins+" / "+prof[2].coins:players.length>1?" / "+prof[1].coins:"")+")";
-    $("doneLv").textContent=" أكملت المرحلة "+level;
+    const dinfo=t("scoreWord")+": "+sc+"  •  "+t("goldWord")+" +"+bonus+" 🪙 "+t("perPlayer")+" ("+t("balance")+" "+prof[0].coins+(players.length>2?" / "+prof[1].coins+" / "+prof[2].coins:players.length>1?" / "+prof[1].coins:"")+")";
+    $("doneLv").textContent=" "+t("lvlDone")+" "+level;
     $("doneScore").textContent=dinfo;
-    $("nextBtn").textContent=level>=MAX_LEVELS?"أكملت الكل! 🏆":"المرحلة التالية ►";
+    $("nextBtn").textContent=level>=MAX_LEVELS?t("completedAll"):t("next");
     $("nextBtn").disabled=level>=MAX_LEVELS;
     state="done";show(ui.done);confetti();
     if(netIsHost)netSend({t:"ev",k:"done",lv:level,sc,info:dinfo,maxed:level>=MAX_LEVELS});
@@ -2033,7 +2364,7 @@ function completeLevel(){
   }
   /* محليًا: لا شاشة فوز فورية — الطائرة تنطلق بعيدًا ثم ننتقل تلقائيًا للمرحلة التالية */
   state="exit";exitT=0;ebullets=[];confetti();
-  banner("🏆 أكملت المرحلة "+level+" — انطلاق! +"+bonus+" 🪙");
+  banner("🏆 "+t("lvlDone")+" "+level+" — "+t("goWord")+" +"+bonus+" 🪙");
 }
 /* أنيميشن انطلاق الطائرة بعد الفوز: تسارع للأعلى مع لهب محرك ثم المرحلة التالية */
 function updateExit(dt){
@@ -2046,14 +2377,15 @@ function updateExit(dt){
   }
   if(exitT>1.7&&state==="exit"){
     if(level<MAX_LEVELS)startLevel(level+1);
-    else{state="done";$("doneLv").textContent=" أكملت كل المراحل!";
-      $("nextBtn").disabled=true;$("nextBtn").textContent="أكملت الكل! 🏆";
-      $("doneScore").textContent="النقاط: "+totalScore();
+    else{state="done";$("doneLv").textContent=" "+t("allLevelsDone");
+      $("nextBtn").disabled=true;$("nextBtn").textContent=t("completedAll");
+      $("doneScore").textContent=t("scoreWord")+": "+totalScore();
       show(ui.done);confetti();}
   }
 }
 
 function update(dt){
+  if(hitStop>0){hitStop-=dt;return;} /* تجميد لحظي للعالم عند الضربات القوية */
   if(mode==="net"&&netIsHost){netT+=dt;
     /* تطوير "فريمات المزامنة": كل مستوى يزيد اللقطات المرسلة بالثانية */
     const sInt=Math.max(.016,.025*Math.pow(.93,Math.max(upLv("sync",0),upLv("sync",1)))); /* أرضية 40 لقطة/ثانية */
@@ -2114,15 +2446,21 @@ function update(dt){
     p.fireT-=dt;
     if((kd(p,"fire")||tz)&&p.fireT<=0){fire(p);p.fireT=fireGap(p);}
     if(p.inv>0)p.inv-=dt;
+    if(p.rapidT>0)p.rapidT-=dt;
+    if(p.magnetT>0)p.magnetT-=dt;
     if(p.comboT>0){p.comboT-=dt;if(p.comboT<=0)p.combo=0;}
   }
   ui.combo.textContent=(function(){const c=aps.find(q=>q.combo>2);
-    return c?"سلسلة ×"+c.combo+" (مضاعف "+mult(c).toFixed(1)+")":"";})();
+    return c?t("comboMsg").replace("{n}",c.combo).replace("{m}",mult(c).toFixed(1)):"";})();
   if(shake>0)shake=Math.max(0,shake-40*dt);
 
-  for(const s of stars){s.y+=s.sp*dts;if(s.y>H()){s.y=-2;s.x=Math.random()*W();}}
+  /* بارالاكس متسارع: النجوم تندفع للخلف أسرع مع كل مرحلة — إحساس بالسرعة والحركة */
+  const warp=1+Math.min(level*.05,1.8);
+  for(const s of stars){s.y+=s.sp*warp*dts;if(s.y>H()){s.y=-2;s.x=Math.random()*W();}}
   for(const nb of nebulae){nb.y+=nb.dy*dts;nb.x+=nb.dx*dts;
     if(nb.y-nb.r>H()){nb.y=-nb.r;nb.x=Math.random()*W();}}
+  for(const pl of planets){pl.y+=pl.dy*dts;pl.x+=Math.sin(pl.ph+pl.y*.01)*4*dts;
+    if(pl.y-pl.r>H()){pl.y=-pl.r-20;pl.x=Math.random()*W();pl.ring=Math.random()<.5;}}
   if(!REDUCED&&Math.random()<dts*.12)
     shoots.push({x:Math.random()*W(),y:-10,vx:-(60+Math.random()*80),vy:260+Math.random()*120,t:0,life:.7});
   for(let i=shoots.length-1;i>=0;i--){const sh=shoots[i];sh.t+=dt;sh.x+=sh.vx*dt;sh.y+=sh.vy*dt;
@@ -2162,7 +2500,7 @@ function update(dt){
     for(let j=rocks.length-1;j>=0;j--){
       const r=rocks[j];
       if((b.x-r.x)**2+(b.y-r.y)**2<r.r*r.r){
-        r.hp-=b.dmg;hit=true;r.hf=.08;burst(b.x,b.y,b.col||"#FFE0A6",3,.5);
+        r.hp-=b.dmg;hit=true;r.hf=.08;burst(b.x,b.y,b.col||"#FFE0A6",6,.55);
         if(r.hp<=0)killRock(r,j,b.own);else{SFX.hit();if(settings.shake)shake=Math.min(shake+1.5,10);}
         break;
       }
@@ -2170,7 +2508,7 @@ function update(dt){
     if(!hit)for(let bi=bosses.length-1;bi>=0;bi--){
       const bs=bosses[bi];
       if((b.x-bs.x)**2+(b.y-bs.y)**2<bs.r*bs.r){
-        bs.hp-=b.dmg;hit=true;bs.hf=.08;burst(b.x,b.y,b.col||"#FFE0A6",4,.6);SFX.hit();
+        bs.hp-=b.dmg;hit=true;bs.hf=.08;burst(b.x,b.y,b.col||"#FFE0A6",7,.65);SFX.hit();
         if(settings.shake)shake=Math.min(shake+1.5,10);
         if(bs.hp<=0){
           const o=b.own||aps[0];
@@ -2179,11 +2517,12 @@ function update(dt){
           const bc=30+level*4;addCoins(o.pi,bc);
           pop(bs.x,bs.y-46,"+"+bc+" 🪙",COL.gold);
           burst(bs.x,bs.y,bossCol(bs.kind),60,2);SFX.bigBoom();
+          hitStop=.1;
           if(settings.shake)shake=18;
           dropLoot(bs.x,bs.y,true);dropLoot(bs.x-40,bs.y+10,true);
           bosses.splice(bi,1);
           if(bosses.length===0)toSpawn=Math.max(0,spawned);
-          else banner("☠ بقي "+bosses.length+" وحش!");
+          else banner(t("bossLeft").replace("{n}",bosses.length));
         }
         break;
       }
@@ -2191,9 +2530,9 @@ function update(dt){
     if(!hit)for(let j=drones.length-1;j>=0;j--){
       const d=drones[j];
       if((b.x-d.x)**2+(b.y-d.y)**2<d.r*d.r){
-        d.hp-=b.dmg;hit=true;d.hf=.08;burst(b.x,b.y,skinOf().drone,4,.5);SFX.hit();
+        d.hp-=b.dmg;hit=true;d.hf=.08;burst(b.x,b.y,skinOf().drone,6,.55);SFX.hit();
         if(d.hp<=0){
-          drones.splice(j,1);burst(d.x,d.y,skinOf().drone,16);
+          drones.splice(j,1);burst(d.x,d.y,skinOf().drone,16);hitStop=Math.min(hitStop+.03,.07);
           const o=b.own||aps[0];
           const pts=Math.round(60*mult(o));o.score+=pts;o.combo++;o.comboT=2.5;
           pop(d.x,d.y,"+"+pts,COL.drone);SFX.boom();dropLoot(d.x,d.y);
@@ -2240,7 +2579,20 @@ function update(dt){
   for(let i=drones.length-1;i>=0;i--){
     const d=drones[i];d.t+=dts;
     if(d.y<110)d.y+=90*dts;
-    else d.x=Math.max(30,Math.min(W()-30,d.x+Math.sin(d.t*1.4)*80*dts+d.drift*dts*.2));
+    else if(d.pat==="dive"){
+      /* انقضاض: الدرون يطارد أقرب طائرة بلا توقف — يهتز قبل الهجوم */
+      const tgt=aps[Math.random()*aps.length|0];
+      if(tgt){
+        const a=Math.atan2(tgt.y-d.y,tgt.x-d.x),sp=95+level*2.2;
+        d.x+=Math.cos(a)*sp*dts;d.y+=Math.sin(a)*sp*dts;
+        if(Math.random()<.06)parts.push({x:d.x,y:d.y,vx:(Math.random()-.5)*40,vy:(Math.random()-.5)*40,life:.25,t:0,c:skinOf().drone,r:1.5});
+      }
+    }else{
+      /* تقدم مستمر نحو اللاعب مع تمايل جانبي — العدو لا يبقى في الأعلى أبدًا */
+      d.y+=(16+level*.5)*dts;
+      d.x=Math.max(30,Math.min(W()-30,d.x+Math.sin(d.t*1.4)*90*dts+d.drift*dts*.2));
+      if(d.y>H()-60)d.y=110; /* يعود للأعلى ليهاجم من جديد */
+    }
     if(d.hf>0)d.hf-=dts;
     d.fireT-=dts;
     if(d.fireT<=0&&d.y>0&&aps.length){
@@ -2279,6 +2631,17 @@ function update(dt){
     if(boss.spawnT<1)boss.spawnT=Math.min(1,boss.spawnT+dts*1.4);
     if(boss.hf>0)boss.hf-=dts;
     boss.t+=dts;
+    /* جسيمات مهابة: جمر يتصاعد من محركات كل وحش، ونيران حمم من العملاق البركاني */
+    if(!REDUCED&&Math.random()<dts*14){
+      const ex=boss.x+(Math.random()-.5)*boss.r*1.2, ey=boss.y+boss.r*.9;
+      if(boss.kind===9||boss.kind===17){
+        parts.push({x:ex,y:ey,vx:(Math.random()-.5)*60,vy:-90-Math.random()*80,life:.5+Math.random()*.4,t:0,
+          c:Math.random()<.5?"#FF7A33":"#FFD97A",r:2+Math.random()*3,spark:true});
+      }else{
+        parts.push({x:ex,y:ey,vx:(Math.random()-.5)*30,vy:-40-Math.random()*40,life:.4+Math.random()*.3,t:0,
+          c:colorRotate(bossCol(boss.kind),165),r:1.5+Math.random()*2,spark:true});
+      }
+    }
     if(boss.y<120)boss.y+=55*dts;
     else{
       boss.x+=boss.dir*(70+level*3)*(boss.mini?1.7:1)*dts;
@@ -2315,13 +2678,21 @@ function update(dt){
 
   for(let i=pickups.length-1;i>=0;i--){
     const k=pickups[i];k.t+=dt;k.y+=k.vy*dts;
+    /* مغناطيس الذهب: الكبسولات والعملات تنجذب نحو أقرب لاعب حامل المغناطيس */
+    const mag=aps.find(p=>p.magnetT>0);
+    if(mag){
+      const dx=mag.x-k.x,dy=mag.y-k.y,dd=Math.hypot(dx,dy)||1;
+      if(dd<260){k.x+=dx/dd*340*dts;k.y+=dy/dd*340*dts;}
+    }
     if(k.y>H()+20){pickups.splice(i,1);continue;}
     for(const p of aps){
       if((k.x-p.x)**2+(k.y-p.y)**2<(p.r+14)**2){
         pickups.splice(i,1);SFX.power();
-        if(k.type==="T"){p.tripleT=1e9;p.tripleLv=Math.min(p.tripleLv+1,6);pop(p.x,p.y-30,"طلقات ×"+(1+2*gunPairs(p))+" — طول المرحلة!",k.c);}
-        else if(k.type==="S"){p.shieldOn=true;pop(p.x,p.y-30,"درع طاقة!",k.c);}
-        else if(k.type==="W"){slowT=5+upLv("slow",p.pi);pop(p.x,p.y-30,"إبطاء الزمن!",k.c);}
+        if(k.type==="T"){p.tripleT=1e9;p.tripleLv=Math.min(p.tripleLv+1,6);pop(p.x,p.y-30,t("popTriple")+" ×"+(1+2*gunPairs(p))+" — "+t("forLevel"),k.c);}
+        else if(k.type==="S"){p.shieldOn=true;pop(p.x,p.y-30,t("popShieldT"),k.c);}
+        else if(k.type==="W"){slowT=5+upLv("slow",p.pi);pop(p.x,p.y-30,t("popSlowT"),k.c);}
+        else if(k.type==="R"){p.rapidT=8;SFX.rapid();pop(p.x,p.y-30,t("popRapid"),k.c);}
+        else if(k.type==="M"){p.magnetT=10;SFX.magnet();pop(p.x,p.y-30,t("popMagnet"),k.c);}
         else{const cn=Math.round(10*coinMult(p.pi));addCoins(p.pi,cn);pop(k.x,k.y,"+"+cn+" 🪙",k.c);}
         break;
       }
@@ -2376,17 +2747,72 @@ function draw(){
 
   ctx.fillStyle=COL.ink;ctx.fillRect(0,0,W(),H());
 
-  /* السدم */
+  /* السدم: غيمتان بلونين لكل سحابة — عمق مجري مثل مشاهد الفضاء الحديثة */
+  const hexA=a=>Math.round(Math.min(a,1)*255).toString(16).padStart(2,"0");
   for(const nb of nebulae){
-    const g=ctx.createRadialGradient(nb.x,nb.y,0,nb.x,nb.y,nb.r);
-    g.addColorStop(0,COL[nb.c]+"1E");g.addColorStop(1,"rgba(0,0,0,0)");
+    let g=ctx.createRadialGradient(nb.x-nb.r*.25,nb.y-nb.r*.2,0,nb.x,nb.y,nb.r);
+    g.addColorStop(0,nb.c+hexA(nb.a));
+    g.addColorStop(.55,nb.c2+hexA(nb.a*.55));
+    g.addColorStop(1,"rgba(0,0,0,0)");
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(nb.x,nb.y,nb.r,0,7);ctx.fill();
+  }
+
+  /* الكواكب البعيدة: كرة ثلاثية الأبعاد بإضاءة جانبية، غلاف جوي متوهج، ظل محدد، وفوهات */
+  for(const pl of planets){
+    ctx.save();ctx.translate(pl.x,pl.y);
+    /* هالة الغلاف الجوي */
+    let ag=ctx.createRadialGradient(0,0,pl.r*.9,0,0,pl.r*1.35);
+    ag.addColorStop(0,colorShade(pl.c,80)+"55");ag.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=ag;ctx.beginPath();ctx.arc(0,0,pl.r*1.35,0,7);ctx.fill();
+    /* النصف الخلفي للحلقة يُرسم قبل الكرة لتحجبه */
+    if(pl.ring){
+      ctx.save();ctx.rotate(-.35+Math.sin(pl.ph)*.1);
+      ctx.strokeStyle="rgba(255,255,255,.16)";ctx.lineWidth=pl.r*.12;
+      ctx.beginPath();ctx.ellipse(0,0,pl.r*1.7,pl.r*.4,0,Math.PI,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle="rgba(255,255,255,.07)";ctx.lineWidth=pl.r*.05;
+      ctx.beginPath();ctx.ellipse(0,0,pl.r*1.95,pl.r*.48,0,Math.PI,Math.PI*2);ctx.stroke();
+      ctx.restore();
+    }
+    let pg=ctx.createRadialGradient(-pl.r*.4,-pl.r*.4,pl.r*.1,0,0,pl.r);
+    pg.addColorStop(0,colorShade(pl.c,60));pg.addColorStop(.55,pl.c);pg.addColorStop(1,colorShade(pl.c,-75));
+    ctx.fillStyle=pg;ctx.beginPath();ctx.arc(0,0,pl.r,0,7);ctx.fill();
+    /* فوهات بظل داخلي وإضاءة حافة */
+    for(const [cx,cy,cr] of [[pl.r*.3,pl.r*.15,pl.r*.18],[-pl.r*.25,pl.r*.35,pl.r*.12],[-pl.r*.45,-pl.r*.2,pl.r*.09],[pl.r*.05,-pl.r*.45,pl.r*.07]]){
+      ctx.fillStyle="rgba(0,0,0,.22)";
+      ctx.beginPath();ctx.arc(cx,cy,cr,0,7);ctx.fill();
+      ctx.strokeStyle="rgba(255,255,255,.12)";ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(cx,cy,cr,Math.PI*.7,Math.PI*1.6);ctx.stroke();
+    }
+    /* أحزمة سطحية للكواكب الغازية */
+    if(!pl.ring){
+      ctx.save();ctx.beginPath();ctx.arc(0,0,pl.r,0,7);ctx.clip();
+      ctx.strokeStyle="rgba(0,0,0,.14)";ctx.lineWidth=pl.r*.09;
+      for(let k=-2;k<=2;k++){
+        ctx.beginPath();ctx.moveTo(-pl.r,pl.y*0+k*pl.r*.34+pl.r*.1);
+        ctx.quadraticCurveTo(0,k*pl.r*.34-pl.r*.06,pl.r,k*pl.r*.34+pl.r*.1);ctx.stroke();
+      }
+      ctx.restore();
+    }
+    /* ظل محدد (الجهة المظلمة) — يمنح الكروية العمق الثلاثي */
+    let sg=ctx.createRadialGradient(pl.r*.55,pl.r*.45,pl.r*.2,0,0,pl.r*1.15);
+    sg.addColorStop(0,"rgba(0,0,0,0)");sg.addColorStop(.72,"rgba(0,0,0,.08)");sg.addColorStop(1,"rgba(0,0,10,.62)");
+    ctx.fillStyle=sg;ctx.beginPath();ctx.arc(0,0,pl.r,0,7);ctx.fill();
+    /* النصف الأمامي للحلقة فوق الكرة */
+    if(pl.ring){
+      ctx.save();ctx.rotate(-.35+Math.sin(pl.ph)*.1);
+      ctx.strokeStyle="rgba(255,255,255,.24)";ctx.lineWidth=pl.r*.12;
+      ctx.beginPath();ctx.ellipse(0,0,pl.r*1.7,pl.r*.4,0,0,Math.PI);ctx.stroke();
+      ctx.strokeStyle="rgba(255,255,255,.1)";ctx.lineWidth=pl.r*.05;
+      ctx.beginPath();ctx.ellipse(0,0,pl.r*1.95,pl.r*.48,0,0,Math.PI);ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   /* النجوم */
   for(let i=0;i<stars.length;i++){
     const s=stars[i];
-    ctx.fillStyle=COL.paper;
+    ctx.fillStyle=s.tint||COL.paper;
     ctx.globalAlpha=s.a*(REDUCED?1:.78+.22*Math.sin(hoverT*2+s.ph));
     ctx.fillRect(s.x,s.y,s.r,s.r);
   }
@@ -2398,6 +2824,12 @@ function draw(){
     g.addColorStop(0,"rgba(255,255,255,.85)");g.addColorStop(1,"rgba(255,255,255,0)");
     ctx.strokeStyle=g;ctx.lineWidth=1.6;ctx.lineCap="round";
     ctx.beginPath();ctx.moveTo(sh.x,sh.y);ctx.lineTo(sh.x-sh.vx*.14,sh.y-sh.vy*.14);ctx.stroke();
+  }
+
+  /* طائرة اللاعب حية في خلفية القائمة الرئيسية */
+  if(state==="menu"&&menuShip.x>-80&&!REDUCED){
+    drawShip({pi:0,col:COL.player,x:menuShip.x,y:menuShip.y,r:15,
+      tilt:Math.sin(menuShip.ph*.9)*.12,face:-1,tripleLv:0,tripleT:0,shieldOn:false},false,0);
   }
 
   for(const pt of parts){
@@ -2440,7 +2872,8 @@ function draw(){
   for(const b of bullets)drawBullet(b);
   const ecol=skinOf().drone;
   for(const b of ebullets){
-    ctx.globalAlpha=.3;ctx.fillStyle=ecol;
+    stampGlow(b.x,b.y,ecol,14,.75);
+    ctx.globalAlpha=.35;ctx.fillStyle=ecol;
     ctx.beginPath();ctx.arc(b.x,b.y,8.5,0,7);ctx.fill();
     ctx.globalAlpha=1;ctx.fillStyle=ecol;
     ctx.beginPath();ctx.arc(b.x,b.y,4.6,0,7);ctx.fill();
@@ -2475,13 +2908,55 @@ function draw(){
 
   for(const pp of pops){
     ctx.save();ctx.globalAlpha=1-pp.t/pp.life;
-    ctx.fillStyle=pp.c;ctx.font="600 15px Changa, Tahoma";ctx.textAlign="center";
-    ctx.fillText(pp.txt,pp.x,pp.y);
+    ctx.font="800 16px Changa, Tahoma";ctx.textAlign="center";
+    /* حدود داكنة حول الأرقام لتظهر بوضوح فوق أي خلفية */
+    ctx.lineWidth=3.5;ctx.strokeStyle="rgba(5,8,18,.85)";ctx.lineJoin="round";
+    ctx.strokeText(pp.txt,pp.x,pp.y);
+    ctx.fillStyle=pp.c;ctx.fillText(pp.txt,pp.x,pp.y);
     ctx.restore();
   }
 
   ctx.restore();
+  drawVignette();
   drawTouchZones();
+}
+
+/* تظليل محيط سينمائي (vignette) مخبأ — يبرز منطقة القتال ويمنح عمقًا للرسوميات */
+let vigCv=null,vigW=0,vigH=0;
+function drawVignette(){
+  if(REDUCED)return;
+  const w=W(),h=H();
+  if(!vigCv||vigW!==w||vigH!==h){
+    vigW=w;vigH=h;
+    vigCv=document.createElement("canvas");vigCv.width=w;vigCv.height=h;
+    const g2=vigCv.getContext("2d");
+    const gr=g2.createRadialGradient(w/2,h/2,Math.min(w,h)*.44,w/2,h/2,Math.max(w,h)*.75);
+    gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(0,0,0,.4)");
+    g2.fillStyle=gr;g2.fillRect(0,0,w,h);
+  }
+  ctx.drawImage(vigCv,0,0);
+}
+
+/* شاشة عنوان حية: نجوم متسارعة، شهب، وطائرة اللاعب تعبر الخلفية بنعومة */
+function menuFx(dt){
+  hoverT+=dt;
+  for(const s of stars){s.y+=s.sp*1.7*dt;if(s.y>H()){s.y=-2;s.x=Math.random()*W();}}
+  for(const nb of nebulae){nb.y+=nb.dy*dt;nb.x+=nb.dx*dt;
+    if(nb.y-nb.r>H()){nb.y=-nb.r;nb.x=Math.random()*W();}}
+  for(const pl of planets){pl.y+=pl.dy*dt;pl.x+=Math.sin(pl.ph+pl.y*.01)*4*dt;
+    if(pl.y-pl.r>H()){pl.y=-pl.r-20;pl.x=Math.random()*W();pl.ring=Math.random()<.5;}}
+  if(!REDUCED&&Math.random()<dt*.6)
+    shoots.push({x:Math.random()*W(),y:-10,vx:-(60+Math.random()*80),vy:260+Math.random()*120,t:0,life:.7});
+  for(let i=shoots.length-1;i>=0;i--){const sh=shoots[i];sh.t+=dt;sh.x+=sh.vx*dt;sh.y+=sh.vy*dt;
+    if(sh.t>=sh.life)shoots.splice(i,1);}
+  menuShip.ph+=dt;
+  menuShip.x+=menuShip.vx*dt;
+  if(menuShip.x>W()+90)menuShip.x=-90;
+  menuShip.y=H()*.74+Math.sin(menuShip.ph*1.1)*26;
+  for(let i=parts.length-1;i>=0;i--){
+    const pt=parts[i];pt.t+=dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;
+    if(pt.t>=pt.life)parts.splice(i,1);
+  }
 }
 
 function loop(t){
@@ -2499,6 +2974,8 @@ function loop(t){
     else update(dt);
   }else if(state==="exit"){
     updateExit(dt);
+  }else if(state==="menu"){
+    menuFx(dt);
   }
   draw();
   requestAnimationFrame(loop);
@@ -2508,7 +2985,7 @@ requestAnimationFrame(t=>{tPrev=t;requestAnimationFrame(loop);});
 function clearEntities(){
   bosses=[];players=[];bullets=[];rocks=[];drones=[];ebullets=[];pickups=[];parts=[];pops=[];shoots=[];
   exitT=0;miniDone=false;
-  shake=0;timeScale=1;slowT=0;attackT=4;
+  shake=0;timeScale=1;slowT=0;attackT=4;hitStop=0;
 }
 function show(scr){
   [ui.menu,ui.levels,ui.set,ui.pause,ui.done,ui.over,ui.shop,ui.net,$("modeScr"),$("consentScr")].forEach(s=>s.classList.add("hidden"));
@@ -2559,7 +3036,8 @@ function togglePause(){
 
 /* ===== الطائرات القابلة للشراء ===== */
 const SHIP_PTS=[
-  [[0,-24],[7,-8],[7,2],[19,10],[17,14],[8,11],[0,14],[-8,11],[-17,14],[-19,10],[-7,2],[-7,-8]],
+  /* مقاتلة النخبة: جناح دلتا عريض بحواف مسننة ومقدمة رمح — شكل احترافي مثل مفاهيم الألعاب الحديثة */
+  [[0,-27],[4,-18],[6,-8],[14,-2],[24,6],[27,13],[21,15],[12,11],[7,15],[0,13],[-7,15],[-12,11],[-21,15],[-27,13],[-24,6],[-14,-2],[-6,-8],[-4,-18]],
   [[0,-26],[5,-10],[24,12],[14,10],[0,16],[-14,10],[-24,12],[-5,-10]],
   [[0,-28],[4,-6],[10,12],[4,14],[0,12],[-4,14],[-10,12],[-4,-6]],
   [[0,-20],[10,-2],[26,14],[6,14],[0,10],[-6,14],[-26,14],[-10,-2]],
@@ -2569,10 +3047,8 @@ const SHIP_PTS=[
   [[0,-24],[6,-8],[20,-4],[26,10],[18,8],[10,12],[0,15],[-10,12],[-18,8],[-26,10],[-20,-4],[-6,-8]]
 ];
 /* ===== 100 طائرة قابلة للشراء ===== */
-const SHIP_BASE=["المسافر","الصقر","البرق","الظل","التنين","الشبح","الملك","نجم الفضاء",
-  "الفولاذ","القمر","الشمس","النار","الجليد","الريح","الرعد","الشهاب","العاصفة","السهم",
-  "النسر","الفينيق"];
-const SHIP_RANKS=["","المضيء","العظيم","الأسطوري","الخارق"];
+const SHIP_BASE=Array.from({length:20},(_,i)=>t("shipB"+i));
+const SHIP_RANKS=["",t("shipR1"),t("shipR2"),t("shipR3"),t("shipR4")];
 function hslHex(h,s,l){
   s/=100;l/=100;
   const a=s*Math.min(l,1-l);
@@ -2581,36 +3057,45 @@ function hslHex(h,s,l){
   return "#"+((f(0)<<16)|(f(8)<<8)|f(4)).toString(16).padStart(6,"0");
 }
 const SHIPS=[];
+function buildShips(){
+SHIPS.length=0;
 for(let i=0;i<100;i++){
   const rank=SHIP_RANKS[Math.floor(i/SHIP_BASE.length)];
   SHIPS.push({
-    name:i===0?"المسافر":SHIP_BASE[i%SHIP_BASE.length]+(rank?" "+rank:""),
+    name:i===0?t("shipB0"):SHIP_BASE[i%SHIP_BASE.length]+(rank?" "+rank:""),
     cost:i===0?0:Math.round(80*Math.pow(1.055,i)),
     col:i===0?null:hslHex((i*47)%360,60+((i*13)%20),55+((i*7)%12)),
     shape:i%SHIP_PTS.length,pts:SHIP_PTS[i%SHIP_PTS.length],
     dmg:+(1+i*.012).toFixed(3),
     rate:+(1+i*.008).toFixed(3),
     spd:+(1+i*.006).toFixed(3),
-    desc:i===0?"المركبة الأساسية — مجانية":
-      `+${Math.round(i*1.2)}% قوة، +${Math.round(i*.8)}% إطلاق، +${Math.round(i*.6)}% حركة`
+    desc:i===0?t("ship0Desc"):
+      t("shipStats").replace("{d}",Math.round(i*1.2)).replace("{r}",Math.round(i*.8)).replace("{s}",Math.round(i*.6))
   });
 }
+}
+buildShips();
 
 /* ===== 100 تطوير: 10 فئات × 10 مستويات ===== */
-const UP_DEFS=[
-  {k:"dmg",   name:"قوة التدمير",   desc:"+25% ضرر للرصاصة بكل مستوى", base:25},
-  {k:"rate",  name:"سرعة الإطلاق",  desc:"إطلاق أسرع بـ 4% بكل مستوى", base:30},
-  {k:"lines", name:"خطوط الطلقات",  desc:"+خطّان إضافيان من الطلقات بكل مستوى — تُصفَّر الخطوط تلقائيًا كل 10 مراحل", base:80},
-  {k:"spd",   name:"سرعة الحركة",   desc:"مركبة أسرع بكل مستوى", base:30},
-  {k:"life",  name:"دروع إضافية",   desc:"+1 درع (قلب) بكل مستوى", base:60},
-  {k:"coin",  name:"جاذب الذهب",    desc:"+15% ذهب من كل التقاط بكل مستوى", base:35},
-  {k:"shield",name:"مناعة الاصطدام",desc:"+0.3 ثانية حماية بعد الإصابة", base:40},
-  {k:"slow",  name:"إبطاء الزمن",   desc:"+1 ثانية على مفعول الإبطاء", base:35},
-  {k:"drop",  name:"حظ التطويرات",  desc:"فرصة أكبر لسقوط التطويرات", base:45},
-  {k:"bspeed",name:"سرعة الرصاص",   desc:"رصاص أسرع بكل مستوى", base:25},
-  {k:"gold",  name:"كنوز السماء",   desc:"+15 ذهب إضافي بنهاية كل مرحلة", base:50},
-  {k:"sync",  name:"فريمات المزامنة", desc:"مزامنة أسرع في اللعب على جهازين — فريمات إرسال أكثر كل مستوى", base:120}
-];
+const UP_DEFS=[];
+function buildUps(){
+UP_DEFS.length=0;
+UP_DEFS.push(
+  {k:"dmg",   name:t("upDmgN"),   desc:t("upDmgD"), base:25},
+  {k:"rate",  name:t("upRateN"),  desc:t("upRateD"), base:30},
+  {k:"lines", name:t("upLinesN"),  desc:t("upLinesD"), base:80},
+  {k:"spd",   name:t("upSpdN"),   desc:t("upSpdD"), base:30},
+  {k:"life",  name:t("upLifeN"),   desc:t("upLifeD"), base:60},
+  {k:"coin",  name:t("upCoinN"),    desc:t("upCoinD"), base:35},
+  {k:"shield",name:t("upShieldN"),desc:t("upShieldD"), base:40},
+  {k:"slow",  name:t("upSlowN"),   desc:t("upSlowD"), base:35},
+  {k:"drop",  name:t("upDropN"),  desc:t("upDropD"), base:45},
+  {k:"bspeed",name:t("upBspdN"),   desc:t("upBspdD"), base:25},
+  {k:"gold",  name:t("upGoldN"),   desc:t("upGoldD"), base:50},
+  {k:"sync",  name:t("upSyncN"), desc:t("upSyncD"), base:120}
+  );
+}
+buildUps();
 const MAXTIER=10;
 function upPrice(def,t){return Math.round(def.base*Math.pow(1.6,t+1));}
 
@@ -2646,36 +3131,78 @@ function musFreq(deg,root,sc){
 let mStep=0,mNext=0,mTimer=null;
 function kick(t){
   const o=AC.createOscillator(),g=AC.createGain();o.type="sine";
-  o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.14);
-  g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);
-  o.connect(g);g.connect(musGain);o.start(t);o.stop(t+.18);
+  o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+.15);
+  g.gain.setValueAtTime(.55,t);g.gain.exponentialRampToValueAtTime(.001,t+.17);
+  o.connect(g);g.connect(musGain);o.start(t);o.stop(t+.19);
+  /* نقرة إيقاعية فوق الركلة تمنحها حضورًا */
+  const n=AC.sampleRate*.012|0,buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=AC.createBufferSource(),g2=AC.createGain(),f=AC.createBiquadFilter();
+  f.type="bandpass";f.frequency.value=1100;g2.gain.value=.16;
+  s.buffer=buf;s.connect(f);f.connect(g2);g2.connect(musGain);s.start(t);
 }
-function hat(t){
-  const n=AC.sampleRate*.05|0,buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);
+function hat(t,open){
+  const n=AC.sampleRate*(open?.11:.04)|0,buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);
   for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
   const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();
-  f.type="highpass";f.frequency.value=6000;g.gain.value=.1;
+  f.type="highpass";f.frequency.value=6800;g.gain.value=open?.13:.09;
   s.buffer=buf;s.connect(f);f.connect(g);g.connect(musGain);s.start(t);
 }
+function snare(t){
+  const n=AC.sampleRate*.14|0,buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();
+  f.type="bandpass";f.frequency.value=1900;g.gain.value=.2;
+  s.buffer=buf;s.connect(f);f.connect(g);g.connect(musGain);s.start(t);
+  const o=AC.createOscillator(),g2=AC.createGain();o.type="triangle";
+  o.frequency.setValueAtTime(240,t);o.frequency.exponentialRampToValueAtTime(120,t+.09);
+  g2.gain.setValueAtTime(.14,t);g2.gain.exponentialRampToValueAtTime(.001,t+.1);
+  o.connect(g2);g2.connect(musGain);o.start(t);o.stop(t+.11);
+}
 function bassN(t,f,d){
-  const o=AC.createOscillator(),g=AC.createGain();o.type="sawtooth";o.frequency.value=f;
-  g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
-  o.connect(g);g.connect(musGain);o.start(t);o.stop(t+d);
+  const o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
+  o.type="sawtooth";o.frequency.value=f;
+  fl.type="lowpass";fl.frequency.setValueAtTime(900,t);fl.frequency.exponentialRampToValueAtTime(220,t+d);
+  fl.Q.value=4;
+  g.gain.setValueAtTime(.17,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(fl);fl.connect(g);g.connect(musGain);o.start(t);o.stop(t+d);
+  /* طبقة فرعية جيبية تمنح البيس عمقًا */
+  const o2=AC.createOscillator(),g2=AC.createGain();o2.type="sine";o2.frequency.value=f/2;
+  g2.gain.setValueAtTime(.12,t);g2.gain.exponentialRampToValueAtTime(.001,t+d);
+  o2.connect(g2);g2.connect(musGain);o2.start(t);o2.stop(t+d);
 }
 function leadN(t,f,d,w){
-  const o=AC.createOscillator(),g=AC.createGain();o.type=w||"square";o.frequency.value=f;
-  g.gain.setValueAtTime(.04,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
-  o.connect(g);g.connect(musGain);o.start(t);o.stop(t+d);
+  const o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
+  o.type=w||"square";o.frequency.value=f;
+  fl.type="lowpass";fl.frequency.value=3200;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.02);
+  g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(fl);fl.connect(g);g.connect(musGain);o.start(t);o.stop(t+d);
+  /* اهتزاز خفيف (detune) يثري النغمة الرئيسية */
+  const o2=AC.createOscillator(),g2=AC.createGain();o2.type=w||"square";
+  o2.frequency.value=f*1.004;
+  g2.gain.setValueAtTime(.022,t);g2.gain.exponentialRampToValueAtTime(.001,t+d);
+  o2.connect(fl);fl.connect(g2);g2.connect(musGain);o2.start(t);o2.stop(t+d);
+}
+function padN(t,f,d){
+  const o=AC.createOscillator(),g=AC.createGain();o.type="sawtooth";o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.02,t+d*.4);
+  g.gain.linearRampToValueAtTime(.0001,t+d);
+  const fl=AC.createBiquadFilter();fl.type="lowpass";fl.frequency.value=900;
+  o.connect(fl);fl.connect(g);g.connect(musGain);o.start(t);o.stop(t+d);
 }
 function schedStep(t,s){
   if(level!==musLv){musLv=level;musT=musTune();}
   const st=s%16;
   if(st%4===0)kick(t);
-  if(st%2===1)hat(t);
+  if(st===4||st===12)snare(t);
+  if(st%2===1)hat(t,st===15);
   const bo=MUS_BASS[st];
   if(bo!==null)bassN(t,musT.root*Math.pow(2,bo/12),SPBv*.9);
   const f=musFreq(musT.lead[st],musT.root,musT.sc);
   if(f)leadN(t,f,SPBv*.7,musT.wave);
+  /* وسادة هارمونية في بداية كل مازورة تملأ الخلفية */
+  if(st===0){padN(t,musT.root*2,SPBv*8);padN(t,musT.root*2*Math.pow(2,musT.sc[2]/12),SPBv*8);}
 }
 function musicTick(){
   if(!AC||muted||!settings.music){if(AC)mNext=AC.currentTime;return;}
@@ -2715,7 +3242,7 @@ function renderShop(){
       row.innerHTML=`<div><div class="si-name">${def.name}</div>`+
         `<div class="si-desc">${def.desc}</div><div class="pips">${pips}</div></div>`;
       const btn=document.createElement("button");btn.className="buyBtn";
-      if(maxed){btn.textContent="مكتمل ✓";btn.disabled=true;}
+      if(maxed){btn.textContent=t("upMaxed");btn.disabled=true;}
       else{
         const pr=upPrice(def,t);
         btn.textContent="🪙 "+pr;btn.disabled=P.coins<pr;
@@ -2725,7 +3252,7 @@ function renderShop(){
       }
       row.appendChild(btn);list.appendChild(row);
     });
-    $("shopNote").textContent="لاعب "+(shopPi+1)+": 120 تطويرات: 12 فئة × 10 مستويات — اجمع الذهب 🪙 من اللعب";
+    $("shopNote").textContent=t("playerWord")+" "+(shopPi+1)+": "+t("noteUps");
   }else{
     SHIPS.forEach((s,i)=>{
       const row=document.createElement("div");row.className="shopItem"+(i===P.shipSel?" selShip":"");
@@ -2734,8 +3261,8 @@ function renderShop(){
         `<div><div class="si-name">${nm}${i===P.shipSel?" ★":""}</div>`+
         `<div class="si-desc">${s.desc}</div></div>`;
       const btn=document.createElement("button");btn.className="buyBtn";
-      if(i===P.shipSel){btn.textContent="مختارة";btn.disabled=true;}
-      else if(P.ownedShips[i]){btn.textContent="اختر";btn.onclick=()=>{P.shipSel=i;saveEco();renderShop();SFX.pick();};}
+      if(i===P.shipSel){btn.textContent=t("chosen");btn.disabled=true;}
+      else if(P.ownedShips[i]){btn.textContent=t("select");btn.onclick=()=>{P.shipSel=i;saveEco();renderShop();SFX.pick();};}
       else{
         btn.textContent="🪙 "+s.cost;btn.disabled=P.coins<s.cost;
         btn.onclick=()=>{if(P.coins>=s.cost){P.coins-=s.cost;P.ownedShips[i]=true;P.shipSel=i;saveEco();updateCoinsLbl();renderShop();SFX.power();}};
@@ -2751,7 +3278,7 @@ function renderShop(){
       saveEco();
     };
     inp.onchange=()=>renderShop();
-    $("shopNote").textContent="لاعب "+(shopPi+1)+": 100 طائرة! كل طائرة بشكل ولون ومزايا مختلفة — أعد تسمية طائرتك المختارة من الحقل بالأعلى ✏️";
+    $("shopNote").textContent=t("playerWord")+" "+(shopPi+1)+": "+t("noteShipsRename");
   }
 }
 
@@ -2771,19 +3298,19 @@ let localCount=2;
 function openModeChooser(kind){
   audioInit();SFX.pick();
   const T=$("modeTitle"),B=$("modeOpts");B.innerHTML="";
-  const netOpt={t:"🌐 عبر الإنترنت — كل واحد على جهازه",d:"حتى 3 لاعبين — تعاوني أو ضد بعضهم",
+  const netOpt={t:t("mNetT"),d:t("mNetD"),
     f:()=>{netStatus("");$("hostBox").classList.add("hidden");$("joinCode").value="";show(ui.net);netPrepare();}};
   const opts=kind==="solo"?[
-    {t:"👤 وحدة على هذا الجهاز",d:"المغامرة الكلاسيكية — 3100 مرحلة و100 طائرة",f:()=>startGame(unlocked,"solo")},
-    {t:"👥 محلي مع صديق — نفس الجهاز",d:"تعاوني: لاعبان على نفس الشاشة",f:()=>{localCount=2;startGame(unlocked,"duo");}},
-    {t:"👨‍👩‍👦 ثلاثة لاعبين محلياً",d:"تعاوني: ثلاثة لاعبين على نفس الجهاز",f:()=>{localCount=3;startGame(unlocked,"duo");}},
+    {t:t("mSolo1t"),d:t("mSolo1d"),f:()=>startGame(unlocked,"solo")},
+    {t:t("mSolo2t"),d:t("mSolo2d"),f:()=>{localCount=2;startGame(unlocked,"duo");}},
+    {t:t("mSolo3t"),d:t("mSolo3d"),f:()=>{localCount=3;startGame(unlocked,"duo");}},
     netOpt
   ]:[
-    {t:"⚔ محلي — نفس الجهاز",d:"لاعبان: علوي ضد سفلي + تجميد بالذهب",f:()=>{localCount=2;startGame(unlocked,"vs");}},
-    {t:"⚔ ثلاثة لاعبين محلياً",d:"ثلاثي: ثلاث مناطق على الشاشة + تجميد",f:()=>{localCount=3;startGame(unlocked,"vs");}},
+    {t:t("mVs1t"),d:t("mVs1d"),f:()=>{localCount=2;startGame(unlocked,"vs");}},
+    {t:t("mVs2t"),d:t("mVs2d"),f:()=>{localCount=3;startGame(unlocked,"vs");}},
     netOpt
   ];
-  T.textContent=kind==="solo"?"العب العادي — اختر الطريقة":"العب ضد شخص آخر — اختر الطريقة";
+  T.textContent=kind==="solo"?t("modeSoloT"):t("modeVsT");
   opts.forEach(o=>{const b=document.createElement("button");b.className="mopt";
     b.innerHTML="<b>"+o.t+"</b><span>"+o.d+"</span>";
     b.onclick=()=>{SFX.pick();o.f();};
@@ -2808,26 +3335,48 @@ $("settingsBtn").onclick=()=>show(ui.set);
 $("backMenu1").onclick=()=>show(ui.menu);
 $("backMenu2").onclick=()=>show(ui.menu);
 $("resumeBtn").onclick=()=>togglePause();
-$("quitBtn").onclick=()=>{if(mode==="net"){netSend({t:"ev",k:"bye"});netCleanup("خرجت من اللعب الجماعي");return;}clearEntities();state="menu";show(ui.menu);};
+$("quitBtn").onclick=()=>{if(mode==="net"){netSend({t:"ev",k:"bye"});netCleanup(t("netYouLeft"));return;}clearEntities();state="menu";show(ui.menu);};
 $("nextBtn").onclick=()=>startGame(level+1);
 $("mapBtn").onclick=()=>{lvlPage=pageOf(unlocked);buildGrid();show(ui.levels);};
 $("mapBtn2").onclick=()=>{lvlPage=pageOf(unlocked);buildGrid();show(ui.levels);};
 $("againBtn").onclick=()=>startGame(level);
 $("retryBtn").onclick=()=>startGame(level);
-$("menuBtn").onclick=()=>{if(mode==="net"){netSend({t:"ev",k:"bye"});netCleanup("خرجت من اللعب الجماعي");return;}clearEntities();state="menu";show(ui.menu);};
+$("menuBtn").onclick=()=>{if(mode==="net"){netSend({t:"ev",k:"bye"});netCleanup(t("netYouLeft"));return;}clearEntities();state="menu";show(ui.menu);};
 
-/* ===== الموافقة على الخصوصية (مرة واحدة) + أزرار التجميد ===== */
-$("consentBtn").onclick=()=>{store("space-consent","1");show(ui.menu);SFX.pick();};
-if(!sread("space-consent")){
-  [ui.menu,ui.levels,ui.set,ui.pause,ui.done,ui.over,ui.shop,ui.net].forEach(s=>s.classList.add("hidden"));
-  $("consentScr").classList.remove("hidden");
+/* ===== سياسة الخصوصية: متاحة من الإعدادات، ولا تعرقل دخول اللاعب عند الإطلاق ===== */
+let consentFrom="menu";
+$("consentBtn").onclick=()=>{store("space-consent","1");SFX.pick();show(consentFrom==="set"?ui.set:ui.menu);};
+$("consentBack").onclick=()=>{SFX.pick();show(consentFrom==="set"?ui.set:ui.menu);};
+$("privacyBtn").onclick=()=>{consentFrom="set";show($("consentScr"));SFX.pick();};
+
+/* ===== خطافات الحماس (علم النفس السلوكي): هدية ترحيب فورية + مكافأة يومية متصاعدة ===== */
+function showToast(txt,ms=3200){
+  const el=$("toast");if(!el)return;
+  el.textContent=txt;el.classList.add("show");
+  clearTimeout(showToast._t);showToast._t=setTimeout(()=>el.classList.remove("show"),ms);
 }
+(function welcomePsych(){
+  const today=new Date().toDateString();
+  const gift=n=>{[0,1].forEach(pi=>{if(prof[pi])prof[pi].coins=(prof[pi].coins||0)+n;});saveEco();};
+  if(!sread("space-welcome")){
+    store("space-welcome","1");gift(300);
+    /* مكافأة فورية عند أول دخول: إحساس الإنجاز يفرز الدوبامين قبل أول طلقة */
+    setTimeout(()=>showToast("🎁 هدية ترحيب: 300 ذهب! افتح المتجر واشترِ أول ترقية",3800),900);
+  }else if(sread("space-day")!==today){
+    /* مكافأة يومية متصاعدة: عادة العودة + الخوف من فقدان السلسلة */
+    const streak=Math.min((+sread("space-streak")||0)+1,7);
+    store("space-day",today);store("space-streak",String(streak));
+    const rw=100+streak*50;
+    gift(rw);
+    setTimeout(()=>showToast("🔥 مكافأة اليوم "+streak+": +"+rw+" ذهب — عُد غدًا والمكافأة أكبر!",3800),900);
+  }
+})();
 const FRZ_COST=50,FRZ_TIME=3,frzBtns=[$("frzBtn1"),$("frzBtn2")];
 function freezeBest(fromPi){
   const o=players.filter(q=>q&&q.alive&&q.pi!==fromPi).sort((a,b)=>b.score-a.score)[0];
   if(!o)return;
   o.frozen=FRZ_TIME;
-  pop(o.x,o.y-70*o.face,"❄ مجمّد "+FRZ_TIME+" ثوانٍ!","#9FE8FF");
+  pop(o.x,o.y-70*o.face,t("frozenMsg").replace("{n}",FRZ_TIME),"#9FE8FF");
   burst(o.x,o.y,"#9FE8FF",26,1);
 }
 function tryFreeze(pi){
@@ -2836,19 +3385,19 @@ function tryFreeze(pi){
   const o=players.filter(q=>q&&q.alive&&q.pi!==pi).sort((a,b)=>b.score-a.score)[0];
   if(!o)return;
   if(prof[pi].coins<FRZ_COST){
-    if(me)pop(me.x,me.y-60*me.face,"تحتاج 🪙 "+FRZ_COST+" لتجميد الخصم!","#9FE8FF");
+    if(me)pop(me.x,me.y-60*me.face,t("needCoinsMsg").replace("{n}",FRZ_COST),"#9FE8FF");
     SFX.hit();return;
   }
   prof[pi].coins-=FRZ_COST;updateCoinsLbl();
   o.frozen=FRZ_TIME;
-  pop(o.x,o.y-70*o.face,"❄ مجمّد "+FRZ_TIME+" ثوانٍ!","#9FE8FF");
+  pop(o.x,o.y-70*o.face,t("frozenMsg").replace("{n}",FRZ_TIME),"#9FE8FF");
   burst(o.x,o.y,"#9FE8FF",26,1);SFX.power();tone(1100,300,.45,"sine",.2);
 }
 function tryNetFreeze(){
   if(mode!=="net"||netMatch!=="vs"||state!=="playing")return;
   const me=players[netLocal];
   if(prof[0].coins<FRZ_COST){
-    if(me)pop(me.x,me.y-80,"تحتاج 🪙 "+FRZ_COST+" لتجميد الخصم!","#9FE8FF");
+    if(me)pop(me.x,me.y-80,t("needCoinsMsg").replace("{n}",FRZ_COST),"#9FE8FF");
     SFX.hit();return;
   }
   netSend({t:"frz"});
@@ -2902,7 +3451,7 @@ function netCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let c="";
 function netSend(o){for(const c of netConns)if(c&&c.open){try{c.send(o);}catch(e){}}}
 function updateHostCount(){
   const el=$("hostCount");if(!el)return;
-  el.textContent="اللاعبون في الغرفة: "+(netConns.length+1)+" من 3";
+  el.textContent=t("playersInRoom").replace("{n}",netConns.length+1);
 }
 function netStatus(m){const el=$("netStatus");if(el)el.textContent=m;}
 function netCleanup(msg){
@@ -2985,7 +3534,7 @@ function applySnap(m){
   pickups=m.pk.map(a=>({x:gxn(a[0]),y:gyn(a[1]),type:a[2],c:PCOL[a[2]]||COL.gold,txt:"",t:0}));
   bosses=(m.bs||[]).map(a=>({x:gxn(a[0]),y:gyn(a[1]),r:a[2]*W()/1000,kind:a[3],t:a[4],hp:a[5],maxHp:a[6],
     tier:a[7],spawnT:a[8]===undefined?1:a[8],mini:!!a[9],
-    name:BOSS_NAMES[(a[3]-1)%BOSS_NAMES.length],dir:1,wob:0,hf:0,pat:"fan",cyc:0,wave:0}));
+    name:bossName(a[3]),dir:1,wob:0,hf:0,pat:"fan",cyc:0,wave:0}));
   /* HUD */
   if(players[0])ui.score.textContent=players[0].score;
   ui.score2.classList.toggle("hidden",players.length<2);
@@ -2994,7 +3543,7 @@ function applySnap(m){
   if(players[2])ui.score3.textContent="🟣 "+players[2].score;
   const ap=players.filter(p=>p&&p.alive);
   const cc=ap.find(q=>q.combo>2);
-  ui.combo.textContent=cc?"سلسلة ×"+cc.combo+" (مضاعف "+Math.min(1+cc.combo*.1,5).toFixed(1)+")":"";
+  ui.combo.textContent=cc?t("comboMsg").replace("{n}",cc.combo).replace("{m}",Math.min(1+cc.combo*.1,5).toFixed(1)):"";
   const ls=players.map(p=>p?p.lives:0).join(",");
   if(ls!==prevLivesStr){prevLivesStr=ls;renderLives();}
 }
@@ -3046,28 +3595,28 @@ function onNetData(m,conn){
     if(m.k==="lvl"){if(m.n>level)tone(520,780,.15,"triangle",.12);banner(m.txt);}
     else if(m.k==="ban")banner(m.txt);
     else if(m.k==="done"){state="done";confetti();
-      $("doneLv").textContent=" أكملت المرحلة "+m.lv;
+      $("doneLv").textContent=" "+t("lvlDone")+" "+m.lv;
       $("doneScore").textContent=m.info;
-      $("nextBtn").textContent=m.maxed?"أكملت الكل! 🏆":"المرحلة التالية ►";
+      $("nextBtn").textContent=m.maxed?t("completedAll"):t("next");
       $("nextBtn").disabled=true;show(ui.done);}
     else if(m.k==="over"){state="over";
       if(m.sc>hiScore){hiScore=m.sc;store("space-hi",hiScore);}
-      ui.final.textContent="النقاط: "+m.sc;ui.hi.textContent=hiScore;show(ui.over);}
+      ui.final.textContent=t("scoreWord")+": "+m.sc;ui.hi.textContent=hiScore;show(ui.over);}
     else if(m.k==="coins"){if(!netIsHost&&(!m.slot||m.slot===netLocal)){prof[0].coins+=m.n|0;profStore(0);updateCoinsLbl();}}
     else if(m.k==="lreset"&&!netIsHost){[0,1,2].forEach(pi=>{if(prof[pi]&&prof[pi].ups)prof[pi].ups.lines=0;});profStore(0);profStore(2);}
     else if(m.k==="lbuy"&&netIsHost)/* الخطوط تُصفَّر تلقائيًا كل 10 مراحل */;
     else if(m.k==="pause"){state="paused";show(ui.pause);}
     else if(m.k==="res"){state="playing";show(null);}
-    else if(m.k==="bye")netCleanup("خرج اللاعب الآخر — عدت للقائمة");
+    else if(m.k==="bye")netCleanup(t("netPeerLeft"));
     else if(m.k==="match"){netMatch=m.v;syncMatchBtns();
-      banner(m.v==="vs"?"⚔ الوضع: ضد بعضهم — أطلق النار على خصمك وجمّده!":"🤝 الوضع: تعاوني — قاتلوا الوحوش معاً!");}
+      banner(m.v==="vs"?t("matchVs"):t("matchCoop"));}
     else if(m.k==="setcoins"){if(!m.slot||m.slot===netLocal){prof[0].coins=m.n|0;profStore(0);updateCoinsLbl();}}
     else if(m.k==="pop"){pop(m.x*W()/1000,m.y*H()/1000,m.s,m.c);}
     else if(m.k==="slot"){netLocal=m.v|0;prof[1].coins=prof[0].coins;prof[2].coins=prof[0].coins;
-      banner(netLocal===1?"أنت اللاعب الأزرق 🔵":"أنت اللاعب البنفسجي 🟣");}
+      banner(netLocal===1?t("youBlue"):t("youPurple"));}
     else if(m.k==="nofrz"){if(!m.slot||m.slot===netLocal){
       const me=players[netLocal]||players[0];
-      pop(me?me.x:W()/2,me?me.y-80:H()/2,"ذهبك لا يكفي للتجميد!","#9FE8FF");SFX.hit();}}
+      pop(me?me.x:W()/2,me?me.y-80:H()/2,t("goldNotEnough"),"#9FE8FF");SFX.hit();}}
     return;
   }
   if(m.t==="hi"&&netIsHost&&gs>=1){
@@ -3076,9 +3625,9 @@ function onNetData(m,conn){
     if(state==="playing"||state==="paused"||state==="done"){
       if(mode==="net"&&players.length<=gs)players.push(newPlayer(gs,0));
     }else startGame(unlocked,"net");
-    const jn=gs===1?"🔵 اللاعب الأزرق":"🟣 اللاعب البنفسجي";
-    banner("انضم "+jn+" إلى الغرفة!");
-    for(const c of netConns)if(c!==conn){try{c.send({t:"ev",k:"ban",txt:"انضم "+jn+" إلى الغرفة!"});}catch(e){}}
+    const jn=(gs===1?"🔵 ":"🟣 ")+t(gs===1?"pBlue":"pPurple");
+    banner(t("joinBanner").replace("{p}",jn));
+    for(const c of netConns)if(c!==conn){try{c.send({t:"ev",k:"ban",txt:t("joinBanner").replace("{p}",jn)});}catch(e){}}
     try{conn.send({t:"ev",k:"match",v:netMatch});}catch(e){}
     updateHostCount();renderLives();updateCoinsLbl();
     return;
@@ -3122,9 +3671,9 @@ function onConnClose(c){
     const gs=i+1;
     if(players[gs])players[gs].alive=false;
     renderLives();updateHostCount();
-    if(state==="playing"&&netConns.length)banner("خرج أحد اللاعبين من الغرفة");
-    else netCleanup("خرج اللاعب الآخر — عدت للقائمة");
-  }else netCleanup("انقطع الاتصال باللاعب الآخر");
+    if(state==="playing"&&netConns.length)banner(t("netOneLeft"));
+    else netCleanup(t("netPeerLeft"));
+  }else netCleanup(t("netDisconnected"));
 }
 let netPreCode=null,netJoining=false;
 function netPrepare(){
@@ -3133,19 +3682,21 @@ function netPrepare(){
   netConn=null;netConns=[];netJoining=false;
   netPreCode=netCode();
   netIsHost=true;netLocal=0;
-  netPeer=new Peer("SGuard-"+netPreCode);
+  /* عمل بدون اتصال: أي فشل في شبكة الأقران يُعالج بصمت — اللعب الفردي والمحلي يعملان 100% */
+  try{netPeer=new Peer("SGuard-"+netPreCode);}
+  catch(e){netPeer=null;return;}
   netPeer.on("open",()=>{
     if(!$("netScr").classList.contains("hidden")&&!netJoining){
       $("hostBox").classList.remove("hidden");
       $("hostCode").textContent=netPreCode;
-      netStatus("الغرفة جاهزة ✅ — أرسل الرمز لأصدقائك (حتى لاعبين ينضمان بنفس الرمز)");
+      netStatus(t("roomReady"));
       updateHostCount();
     }
   });
   netPeer.on("error",e=>{
     if(e.type==="unavailable-id"){netPrepare();return;}
-    if(netJoining&&e.type==="peer-unavailable"){netStatus("لا توجد غرفة بهذا الرمز");netJoining=false;return;}
-    if(!$("netScr").classList.contains("hidden"))netStatus("خطأ: "+(e.type||""));
+    if(netJoining&&e.type==="peer-unavailable"){netStatus(t("noRoom"));netJoining=false;return;}
+    if(!$("netScr").classList.contains("hidden"))netStatus(t("netErr")+(e.type||""));
   });
   netPeer.on("disconnected",()=>{try{netPeer.reconnect();}catch(e){}});
   netPeer.on("connection",c=>{
@@ -3171,8 +3722,8 @@ $("hostBtn").onclick=()=>{
   if(netPeer&&netPeer.open&&netPreCode){
     $("hostBox").classList.remove("hidden");
     $("hostCode").textContent=netPreCode;
-    netStatus("أرسل الرمز لصديقك وانتظر انضمامه…");
-  }else{netStatus("جارٍ تجهيز الغرفة…");netPrepare();}
+    netStatus(t("sendCodeWait"));
+  }else{netStatus(t("preparingRoom"));netPrepare();}
 };
 $("joinBtn").onclick=()=>{
   audioInit();
@@ -3180,18 +3731,19 @@ $("joinBtn").onclick=()=>{
   if(!code||netJoining)return;
   netJoining=true;
   netIsHost=false;netLocal=1;
-  netStatus("جارٍ الاتصال…");
+  netStatus(t("connecting"));
   const start=()=>{
     netConn=netPeer.connect("SGuard-"+code,{reliable:true});
     netConn.on("open",()=>{netJoining=false;netConns=[netConn];netWire(netConn);});
-    netConn.on("error",()=>{netStatus("تعذر الاتصال — تحقق من الرمز");netJoining=false;});
+    netConn.on("error",()=>{netStatus(t("cantConnect"));netJoining=false;});
   };
   if(netPeer&&netPeer.open)start();
-  else{netPeer=new Peer();
+  else{try{netPeer=new Peer();}
+    catch(e){netStatus(t("netErr"));netJoining=false;return;}
     netPeer.on("open",start);
     netPeer.on("error",e=>{
-      if(e.type==="peer-unavailable"){netStatus("لا توجد غرفة بهذا الرمز");netJoining=false;}
-      else{netStatus("خطأ: "+(e.type||""));netJoining=false;}
+      if(e.type==="peer-unavailable"){netStatus(t("noRoom"));netJoining=false;}
+      else{netStatus(t("netErr")+(e.type||""));netJoining=false;}
     });}
 };
 
